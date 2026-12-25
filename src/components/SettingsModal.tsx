@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Animated,
   Modal,
@@ -14,6 +14,12 @@ import {
 import { X, LogOut } from "lucide-react-native";
 import type { DeviceSettings, RayiPersonalityMode } from "../types";
 import { AI_FONTS, AI_UI, useEntranceAnimation } from "../theme";
+import {
+  getCustomBackendUrl,
+  getCustomGeminiApiKey,
+  setCustomBackendUrl,
+  setCustomGeminiApiKey,
+} from "../config";
 import { logger } from "../utils/logger";
 
 interface Props {
@@ -45,6 +51,26 @@ export const SettingsModal: React.FC<Props> = ({
   const entrance = useEntranceAnimation(visible);
   const [newPin, setNewPin] = useState("");
   const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [backendUrlInput, setBackendUrlInput] = useState("");
+  const [apiMsg, setApiMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setApiKeyInput(getCustomGeminiApiKey());
+      setBackendUrlInput(getCustomBackendUrl());
+      setApiMsg(null);
+    }
+  }, [visible]);
+
+  const handleSaveApiConfig = async () => {
+    await Promise.all([
+      setCustomGeminiApiKey(apiKeyInput),
+      setCustomBackendUrl(backendUrlInput),
+    ]);
+    setApiMsg("API & Server settings saved.");
+    setTimeout(() => setApiMsg(null), 2000);
+  };
 
   const handleSavePin = () => {
     if (!/^\d{4}$/.test(newPin)) {
@@ -174,6 +200,30 @@ export const SettingsModal: React.FC<Props> = ({
               ) : null}
               {pinMsg ? <Text style={styles.pinMsg}>{pinMsg}</Text> : null}
 
+              <Text style={styles.sectionLabel}>Your API Key & Server</Text>
+              <TextInput
+                style={styles.pinInput}
+                placeholder="Custom Gemini API Key (optional)"
+                placeholderTextColor={AI_UI.muted}
+                secureTextEntry
+                autoCapitalize="none"
+                value={apiKeyInput}
+                onChangeText={setApiKeyInput}
+              />
+              <TextInput
+                style={styles.pinInput}
+                placeholder="Custom Backend URL (default: Render)"
+                placeholderTextColor={AI_UI.muted}
+                autoCapitalize="none"
+                keyboardType="url"
+                value={backendUrlInput}
+                onChangeText={setBackendUrlInput}
+              />
+              <TouchableOpacity style={styles.saveConfigBtn} onPress={handleSaveApiConfig}>
+                <Text style={styles.pinSaveText}>Save API & Server</Text>
+              </TouchableOpacity>
+              {apiMsg ? <Text style={styles.pinMsg}>{apiMsg}</Text> : null}
+
               <TouchableOpacity style={styles.signOutBtn} onPress={onSignOut}>
                 <LogOut size={18} strokeWidth={1.8} color={AI_UI.danger} />
                 <Text style={styles.signOutText}>Sign Out</Text>
@@ -275,5 +325,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   pinSaveText: { color: AI_UI.primaryText, fontFamily: AI_FONTS.semi, fontSize: 13 },
+  saveConfigBtn: {
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
   pinMsg: { color: AI_UI.accentBlue, fontSize: 12, fontFamily: AI_FONTS.medium },
 });

@@ -2,7 +2,8 @@
   "expo": {
     "name": "Riya AI",
     "slug": "riya-ai-rn",
-    "version": "2.0.0",
+    "scheme": "riyaai",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -30,7 +31,8 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-audio"
+      "expo-audio",
+      "expo-web-browser"
     ]
   }
 }

@@ -1,3 +1,6 @@
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
+import { getCustomGeminiApiKey } from "../config";
 import { getSupabase, isAuthConfigured } from "./supabaseClient";
 import {
   authErrorMessage,
@@ -5,6 +8,8 @@ import {
   type SignUpOutcome,
 } from "./authState";
 import { createRequestId, logger } from "./logger";
+
+WebBrowser.maybeCompleteAuthSession();
 
 export { isAuthConfigured };
 export type { SignUpOutcome };
@@ -133,6 +138,69 @@ export async function resendConfirmation(email: string): Promise<AuthResult<true
   }
 }
 
+export async function signInWithGoogle(): Promise<AuthResult<AuthUser>> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: "Accounts aren't configured in this build." };
+
+  const redirectTo = Linking.createURL("auth/callback");
+  logger.info("auth.google_signin_started", { redirectTo });
+
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data?.url) {
+      logger.warn("auth.google_oauth_url_failed", { code: error?.code });
+      return { ok: false, error: authErrorMessage(error) || "Could not start Google Sign-In." };
+    }
+
+    const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (res.type !== "success" || !res.url) {
+      logger.info("auth.google_signin_cancelled", { type: res.type });
+      return { ok: false, error: "Google sign-in was cancelled." };
+    }
+
+    const urlObj = new URL(res.url);
+    const hashParams = new URLSearchParams(urlObj.hash.replace(/^#/, ""));
+    const accessToken = hashParams.get("access_token") || urlObj.searchParams.get("access_token");
+    const refreshToken = hashParams.get("refresh_token") || urlObj.searchParams.get("refresh_token");
+    const code = urlObj.searchParams.get("code");
+
+    if (accessToken && refreshToken) {
+      const { data: sessionData, error: sessionErr } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (sessionErr || !sessionData?.user) {
+        logger.warn("auth.google_session_failed", { code: sessionErr?.code });
+        return { ok: false, error: authErrorMessage(sessionErr) || "Failed to establish session." };
+      }
+      logger.info("auth.google_signin_success", { userId: sessionData.user.id });
+      return { ok: true, data: toAuthUser(sessionData.user) };
+    }
+
+    if (code) {
+      const { data: exData, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+      if (exErr || !exData?.user) {
+        logger.warn("auth.google_code_exchange_failed", { code: exErr?.code });
+        return { ok: false, error: authErrorMessage(exErr) || "Failed to complete Google Sign-In." };
+      }
+      logger.info("auth.google_signin_success", { userId: exData.user.id });
+      return { ok: true, data: toAuthUser(exData.user) };
+    }
+
+    logger.warn("auth.google_missing_tokens");
+    return { ok: false, error: "No session tokens returned from Google." };
+  } catch (err: any) {
+    logger.error("auth.google_signin_exception", err);
+    return { ok: false, error: authErrorMessage(err) || "Google Sign-In failed." };
+  }
+}
+
 export async function signOut(): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) return;
@@ -167,6 +235,10 @@ async function fetchWithTimeout(
 
   const headers = new Headers(options.headers || {});
   headers.set("X-Request-Id", requestId);
+  const customKey = getCustomGeminiApiKey();
+  if (customKey) {
+    headers.set("x-gemini-api-key", customKey);
+  }
 
   try {
     const res = await fetch(url, { ...options, headers, signal: controller.signal });

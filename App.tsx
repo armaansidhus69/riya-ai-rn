@@ -19,7 +19,7 @@ import type {
   Task,
 } from "./src/types";
 import { THEME } from "./src/theme";
-import { getApiUrl } from "./src/config";
+import { getApiUrl, loadRuntimeConfig } from "./src/config";
 import {
   isAuthConfigured,
   maybeAuthedFetch,
@@ -148,6 +148,7 @@ export default function App() {
   // Boot auth & diagnostics
   useEffect(() => {
     logger.info("app.boot");
+    loadRuntimeConfig().catch((err) => logger.warn("app.config_load_failed", undefined, { err }));
     logAuthDiagnostics().catch((err) => logger.warn("auth.diagnostics_failed", undefined, { err }));
     if (!isAuthConfigured) {
       setAuthReady(true);
@@ -518,7 +519,7 @@ export default function App() {
         <StatusBar style="light" />
         <AuthScreen
           onAuthenticated={(u) => setAuthUser(u)}
-          onContinueOffline={!isAuthConfigured ? () => setGuestMode(true) : undefined}
+          onContinueOffline={() => setGuestMode(true)}
         />
       </SafeAreaProvider>
     );
