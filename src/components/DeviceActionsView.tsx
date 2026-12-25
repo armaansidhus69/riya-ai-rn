@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, TextInput, StyleSheet, ScrollView } from "react-native";
-import { PhoneCall, MessageSquare, Vibrate, Mic } from "lucide-react-native";
+import { PhoneCall, MessageSquare, Vibrate, Mic, Battery, AlarmClock } from "lucide-react-native";
 import { DeviceController } from "../utils/deviceControls";
 import {
   isHandsFreeNativeAvailable,
@@ -12,11 +12,22 @@ import { AI_FONTS, AI_UI } from "../theme";
 export const DeviceActionsView: React.FC = () => {
   const [phone, setPhone] = useState("");
   const [smsText, setSmsText] = useState("");
+  const [alarmTime, setAlarmTime] = useState("07:30");
   const [status, setStatus] = useState<string | null>(null);
   const [handsFreeOn, setHandsFreeOn] = useState(false);
 
   const handleVibrate = async () => {
     const res = await DeviceController.vibratePhone(400);
+    setStatus(res.message);
+  };
+
+  const handleBattery = async () => {
+    const res = await DeviceController.checkBattery();
+    setStatus(res.message);
+  };
+
+  const handleAlarm = async () => {
+    const res = await DeviceController.setAlarm(alarmTime, "Riya AI Alarm");
     setStatus(res.message);
   };
 
@@ -97,6 +108,27 @@ export const DeviceActionsView: React.FC = () => {
           <TouchableOpacity style={styles.actionBtn} onPress={handleVibrate}>
             <Vibrate size={17} strokeWidth={1.8} color={AI_UI.text} />
             <Text style={styles.actionText}>Vibrate</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.actionBtn} onPress={handleBattery}>
+            <Battery size={17} strokeWidth={1.8} color={AI_UI.text} />
+            <Text style={styles.actionText}>Battery</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Set Alarm (HH:MM)</Text>
+        <View style={styles.row}>
+          <TextInput
+            style={[styles.input, { flex: 1 }]}
+            placeholder="07:30"
+            placeholderTextColor={AI_UI.muted}
+            value={alarmTime}
+            onChangeText={setAlarmTime}
+          />
+          <TouchableOpacity style={styles.actionBtn} onPress={handleAlarm}>
+            <AlarmClock size={17} strokeWidth={1.8} color={AI_UI.text} />
+            <Text style={styles.actionText}>Set Alarm</Text>
           </TouchableOpacity>
         </View>
       </View>

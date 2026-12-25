@@ -62,6 +62,7 @@ import { SettingsModal } from "./src/components/SettingsModal";
 import { ChatHistorySidebar } from "./src/components/ChatHistorySidebar";
 import { ActiveCallModal } from "./src/components/ActiveCallModal";
 import { ImageGenModal } from "./src/components/ImageGenModal";
+import { WebDocsView } from "./src/components/WebDocsView";
 
 const DEFAULT_SETTINGS: DeviceSettings = {
   platform: "android",
@@ -629,6 +630,14 @@ export default function App() {
             />
           )}
           {activeTab === "translator" && <TranslatorView />}
+          {activeTab === "docs" && (
+            <WebDocsView
+              onAskInChat={(prompt) => {
+                setActiveTab("chat");
+                handleSendMessage(prompt);
+              }}
+            />
+          )}
           {activeTab === "devices" && <DeviceActionsView />}
         </View>
 

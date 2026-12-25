@@ -1,4 +1,5 @@
 import { Linking, Platform, Vibration } from "react-native";
+import * as Battery from "expo-battery";
 import { logger } from "./logger";
 
 export interface DeviceActionResult {
@@ -58,6 +59,51 @@ export const DeviceController = {
     } catch (err: any) {
       logger.error("device.open_url_failed", err);
       return { success: false, message: err?.message || "Failed to open URL." };
+    }
+  },
+
+  checkBattery: async (): Promise<DeviceActionResult> => {
+    try {
+      const [level, state] = await Promise.all([
+        Battery.getBatteryLevelAsync(),
+        Battery.getBatteryStateAsync(),
+      ]);
+      const pct = level >= 0 ? Math.round(level * 100) : null;
+      const charging =
+        state === Battery.BatteryState.CHARGING || state === Battery.BatteryState.FULL;
+      logger.info("device.check_battery", { pct, charging });
+      return {
+        success: true,
+        message:
+          pct !== null
+            ? `Battery is at ${pct}%${charging ? " (Charging)" : ""}.`
+            : "Battery level unavailable on this device.",
+        details: { pct, charging },
+      };
+    } catch (err: any) {
+      logger.error("device.check_battery_failed", err);
+      return { success: false, message: err?.message || "Failed to read battery." };
+    }
+  },
+
+  setAlarm: async (alarmTime: string, label: string = "Riya Alarm"): Promise<DeviceActionResult> => {
+    try {
+      if (Platform.OS === "android") {
+        const [hStr, mStr] = alarmTime.split(":");
+        const hour = Math.max(0, Math.min(23, parseInt(hStr || "8", 10) || 8));
+        const minutes = Math.max(0, Math.min(59, parseInt(mStr || "0", 10) || 0));
+        await Linking.sendIntent("android.intent.action.SET_ALARM", [
+          { key: "android.intent.extra.alarm.HOUR", value: hour },
+          { key: "android.intent.extra.alarm.MINUTES", value: minutes },
+          { key: "android.intent.extra.alarm.MESSAGE", value: label },
+        ]);
+        logger.info("device.set_alarm", { hour, minutes });
+        return { success: true, message: `Alarm set for ${String(hour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}.` };
+      }
+      return { success: false, message: "System alarm intent is Android-only." };
+    } catch (err: any) {
+      logger.error("device.set_alarm_failed", err);
+      return { success: false, message: err?.message || "Failed to open alarm app." };
     }
   },
 };

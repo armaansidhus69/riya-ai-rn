@@ -1,10 +1,10 @@
 import React from "react";
 import { Animated, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
-import { MessageSquare, CheckSquare, Brain, Languages, Smartphone } from "lucide-react-native";
+import { MessageSquare, CheckSquare, Brain, Languages, FileText, Smartphone } from "lucide-react-native";
 import { AI_FONTS, AI_UI, useEntranceAnimation } from "../theme";
 
-export type ActiveTab = "chat" | "tasks" | "memory" | "translator" | "devices";
+export type ActiveTab = "chat" | "tasks" | "memory" | "translator" | "docs" | "devices";
 
 interface Props {
   activeTab: ActiveTab;
@@ -17,6 +17,7 @@ const TABS: { id: ActiveTab; label: string; Icon: any }[] = [
   { id: "tasks", label: "Tasks", Icon: CheckSquare },
   { id: "memory", label: "Memory", Icon: Brain },
   { id: "translator", label: "Translate", Icon: Languages },
+  { id: "docs", label: "Docs", Icon: FileText },
   { id: "devices", label: "Device", Icon: Smartphone },
 ];
 
