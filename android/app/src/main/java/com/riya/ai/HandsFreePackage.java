@@ -18,6 +18,7 @@ public class HandsFreePackage implements ReactPackage {
     public List<NativeModule> createNativeModules(@NonNull ReactApplicationContext reactContext) {
         List<NativeModule> modules = new ArrayList<>();
         modules.add(new HandsFreeModule(reactContext));
+        modules.add(new SpeechModule(reactContext));
         return modules;
     }
 

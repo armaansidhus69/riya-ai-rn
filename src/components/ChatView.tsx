@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -15,12 +15,15 @@ import { Send, Volume2, Square, Mic, MicOff, RotateCcw } from "lucide-react-nati
 import type { Message } from "../types";
 import { AI_FONTS, AI_UI } from "../theme";
 import { ArcReactorButton } from "./ArcReactorButton";
+import { useSpeechRecognition } from "../hooks/useSpeechRecognition";
+import { mergeTranscript } from "../hooks/speechHelpers";
 
 interface Props {
   messages: Message[];
   isLoading: boolean;
   isSpeaking: boolean;
   handsFreeActive: boolean;
+  language?: string;
   onToggleHandsFree: () => void;
   onSendMessage: (text: string) => void;
   onSpeakMessage: (text: string) => void;
@@ -101,13 +104,46 @@ export const ChatView: React.FC<Props> = ({
   isLoading,
   isSpeaking,
   handsFreeActive,
+  language = "en-US",
   onToggleHandsFree,
   onSendMessage,
   onSpeakMessage,
   onStopSpeaking,
 }) => {
   const [input, setInput] = useState("");
+  const inputBaseRef = useRef("");
   const listRef = useRef<FlatList<Message>>(null);
+  const {
+    isListening,
+    transcript,
+    interimTranscript,
+    error: sttError,
+    startListening,
+    stopListening,
+  } = useSpeechRecognition(language, handsFreeActive);
+
+  useEffect(() => {
+    if (interimTranscript) {
+      setInput(mergeTranscript(inputBaseRef.current, interimTranscript));
+    }
+  }, [interimTranscript]);
+
+  useEffect(() => {
+    if (transcript) {
+      const merged = mergeTranscript(inputBaseRef.current, transcript);
+      inputBaseRef.current = merged;
+      setInput(merged);
+    }
+  }, [transcript]);
+
+  const handleToggleDictate = useCallback(() => {
+    if (isListening) {
+      stopListening();
+    } else {
+      inputBaseRef.current = input;
+      startListening();
+    }
+  }, [isListening, input, startListening, stopListening]);
 
   const handleSend = useCallback(() => {
     const trimmed = input.trim();
@@ -183,15 +219,21 @@ export const ChatView: React.FC<Props> = ({
         </View>
       )}
 
+      {sttError && (
+        <View style={styles.typingRow}>
+          <Text style={[styles.typingText, { color: AI_UI.danger }]}>{sttError}</Text>
+        </View>
+      )}
+
       <View style={styles.inputBarOuter}>
         <BlurView intensity={60} tint="dark" style={styles.inputBar}>
           <TouchableOpacity
-            style={[styles.micBtn, handsFreeActive && styles.micBtnActive]}
+            style={[styles.micBtn, isListening && styles.micBtnActive]}
             accessibilityRole="button"
-            accessibilityLabel={handsFreeActive ? "Stop hands-free" : "Start hands-free"}
-            onPress={onToggleHandsFree}
+            accessibilityLabel={isListening ? "Stop voice dictation" : "Start voice dictation"}
+            onPress={handleToggleDictate}
           >
-            {handsFreeActive ? (
+            {isListening ? (
               <Mic size={18} strokeWidth={1.8} color={AI_UI.primaryText} />
             ) : (
               <MicOff size={18} strokeWidth={1.8} color={AI_UI.text} />
@@ -199,7 +241,7 @@ export const ChatView: React.FC<Props> = ({
           </TouchableOpacity>
           <TextInput
             style={styles.input}
-            placeholder="Ask Riya anything..."
+            placeholder={isListening ? "Listening..." : "Ask Riya anything..."}
             placeholderTextColor={AI_UI.muted}
             value={input}
             onChangeText={setInput}

@@ -535,6 +535,7 @@ export default function App() {
               isLoading={isLoading}
               isSpeaking={isSpeaking}
               handsFreeActive={handsFreeActive}
+              language={settings.language}
               onToggleHandsFree={handleToggleHandsFree}
               onSendMessage={handleSendMessage}
               onSpeakMessage={handleSpeak}
