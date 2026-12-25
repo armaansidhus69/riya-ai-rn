@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Animated,
   Modal,
   Pressable,
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   Switch,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 import { X, LogOut } from "lucide-react-native";
 import type { DeviceSettings, RayiPersonalityMode } from "../types";
 import { AI_FONTS, AI_UI, useEntranceAnimation } from "../theme";
+import { logger } from "../utils/logger";
 
 interface Props {
   visible: boolean;
@@ -41,6 +43,20 @@ export const SettingsModal: React.FC<Props> = ({
   onSignOut,
 }) => {
   const entrance = useEntranceAnimation(visible);
+  const [newPin, setNewPin] = useState("");
+  const [pinMsg, setPinMsg] = useState<string | null>(null);
+
+  const handleSavePin = () => {
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinMsg("PIN must be exactly 4 digits.");
+      return;
+    }
+    onUpdateSettings({ pinCode: newPin });
+    logger.info("security.pin_changed");
+    setNewPin("");
+    setPinMsg("PIN updated.");
+    setTimeout(() => setPinMsg(null), 2000);
+  };
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
@@ -130,7 +146,7 @@ export const SettingsModal: React.FC<Props> = ({
               </View>
 
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>PIN Lock Screen (Default: 0000)</Text>
+                <Text style={styles.toggleLabel}>PIN Lock Screen</Text>
                 <Switch
                   value={settings.pinLockEnabled}
                   onValueChange={(v) => onUpdateSettings({ pinLockEnabled: v })}
@@ -138,6 +154,25 @@ export const SettingsModal: React.FC<Props> = ({
                   thumbColor={AI_UI.primaryBg}
                 />
               </View>
+
+              {settings.pinLockEnabled ? (
+                <View style={styles.pinRow}>
+                  <TextInput
+                    style={styles.pinInput}
+                    placeholder="New 4-digit PIN"
+                    placeholderTextColor={AI_UI.muted}
+                    keyboardType="number-pad"
+                    secureTextEntry
+                    maxLength={4}
+                    value={newPin}
+                    onChangeText={setNewPin}
+                  />
+                  <TouchableOpacity style={styles.pinSaveBtn} onPress={handleSavePin}>
+                    <Text style={styles.pinSaveText}>Save PIN</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              {pinMsg ? <Text style={styles.pinMsg}>{pinMsg}</Text> : null}
 
               <TouchableOpacity style={styles.signOutBtn} onPress={onSignOut}>
                 <LogOut size={18} strokeWidth={1.8} color={AI_UI.danger} />
@@ -220,4 +255,25 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   signOutText: { color: AI_UI.danger, fontFamily: AI_FONTS.semi, fontSize: 14 },
+  pinRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  pinInput: {
+    flex: 1,
+    backgroundColor: AI_UI.pillBg,
+    borderWidth: 1,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 14,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  pinSaveBtn: {
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  pinSaveText: { color: AI_UI.primaryText, fontFamily: AI_FONTS.semi, fontSize: 13 },
+  pinMsg: { color: AI_UI.accentBlue, fontSize: 12, fontFamily: AI_FONTS.medium },
 });

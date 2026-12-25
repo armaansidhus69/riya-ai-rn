@@ -81,7 +81,7 @@ function emit(
     level,
     service: "riya-ai-rn",
     env: typeof __DEV__ !== "undefined" && __DEV__ ? "dev" : "release",
-    version: "1.0.7",
+    version: "2.0.0",
     platform: Platform.OS,
     event,
     ...(opts?.requestId ? { requestId: opts.requestId } : {}),

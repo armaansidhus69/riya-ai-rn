@@ -117,8 +117,18 @@ export const ChatView: React.FC<Props> = ({
   onStopSpeaking,
 }) => {
   const [input, setInput] = useState("");
+  const [slowWait, setSlowWait] = useState(false);
   const inputBaseRef = useRef("");
   const listRef = useRef<FlatList<Message>>(null);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setSlowWait(false);
+      return;
+    }
+    const t = setTimeout(() => setSlowWait(true), 5000);
+    return () => clearTimeout(t);
+  }, [isLoading]);
   const {
     isListening,
     transcript,
@@ -221,7 +231,9 @@ export const ChatView: React.FC<Props> = ({
       {isLoading && (
         <View style={styles.typingRow}>
           <ActivityIndicator size="small" color={AI_UI.accentBlue} />
-          <Text style={styles.typingText}>Riya is thinking...</Text>
+          <Text style={styles.typingText}>
+            {slowWait ? "Waking up Riya server..." : "Riya is thinking..."}
+          </Text>
         </View>
       )}
 

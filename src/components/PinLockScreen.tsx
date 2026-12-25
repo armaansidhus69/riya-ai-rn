@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Lock, Delete } from "lucide-react-native";
+import * as LocalAuthentication from "expo-local-authentication";
+import { Lock, Delete, Fingerprint } from "lucide-react-native";
 import { AI_FONTS, AI_UI } from "../theme";
 import { soundFX } from "../utils/audio";
 import { logger } from "../utils/logger";
@@ -15,6 +16,37 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
 export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const hasHw = await LocalAuthentication.hasHardwareAsync();
+        const enrolled = await LocalAuthentication.isEnrolledAsync();
+        setBioAvailable(hasHw && enrolled);
+      } catch {
+        setBioAvailable(false);
+      }
+    })();
+  }, []);
+
+  const handleBiometric = async () => {
+    try {
+      const res = await LocalAuthentication.authenticateAsync({
+        promptMessage: "Unlock Riya AI",
+        fallbackLabel: "Use PIN",
+      });
+      if (res.success) {
+        logger.info("security.biometric_unlock_success");
+        soundFX.playSuccess(true);
+        onUnlock();
+      } else {
+        logger.warn("security.biometric_unlock_failed");
+      }
+    } catch (err) {
+      logger.warn("security.biometric_error", undefined, { err });
+    }
+  };
 
   const handlePress = (key: string) => {
     if (!key) return;
@@ -82,6 +114,13 @@ export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
           </TouchableOpacity>
         ))}
       </View>
+
+      {bioAvailable ? (
+        <TouchableOpacity style={styles.bioBtn} onPress={handleBiometric}>
+          <Fingerprint size={20} strokeWidth={1.8} color={AI_UI.primaryText} />
+          <Text style={styles.bioText}>Unlock with Biometrics</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
@@ -169,6 +208,21 @@ const styles = StyleSheet.create({
   keyText: {
     color: AI_UI.text,
     fontSize: 22,
+    fontFamily: AI_FONTS.semi,
+  },
+  bioBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginTop: 22,
+  },
+  bioText: {
+    color: AI_UI.primaryText,
+    fontSize: 14,
     fontFamily: AI_FONTS.semi,
   },
 });
