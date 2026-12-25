@@ -53,22 +53,21 @@ export const BottomNavBar: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    backgroundColor: THEME.surface,
+    backgroundColor: "#0D0D0F",
     borderTopWidth: 1,
     borderTopColor: THEME.border,
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 6,
   },
   tab: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 6,
-    borderRadius: 10,
-    gap: 3,
+    paddingVertical: 4,
+    gap: 4,
   },
   tabActive: {
-    backgroundColor: THEME.cyanSoft,
+    backgroundColor: "transparent",
   },
   label: {
     fontSize: 11,
