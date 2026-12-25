@@ -14,6 +14,7 @@ import { AI_FONTS, AI_UI } from "../theme";
 import { getApiUrl } from "../config";
 import { maybeAuthedFetch } from "../utils/auth";
 import { SpeechController } from "../utils/audio";
+import { createRequestId, logger } from "../utils/logger";
 
 const TARGET_LANGS = ["Punjabi", "Hindi", "English", "Spanish", "French"];
 
@@ -29,17 +30,23 @@ export const TranslatorView: React.FC = () => {
     if (!trimmed) return;
     setLoading(true);
     setResult("");
+    const requestId = createRequestId();
     try {
-      const data = await maybeAuthedFetch(getApiUrl("/api/chat"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: `Translate the following text to ${targetLang}. Reply ONLY with the translation:\n\n${trimmed}`,
-          history: [],
-        }),
-      });
+      const data = await maybeAuthedFetch(
+        getApiUrl("/api/chat"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: `Translate the following text to ${targetLang}. Reply ONLY with the translation:\n\n${trimmed}`,
+            history: [],
+          }),
+        },
+        requestId
+      );
       setResult(data?.reply || data?.text || "No translation returned.");
     } catch (err: any) {
+      logger.error("translator.request_failed", err, { targetLang }, { requestId });
       setResult(`Translation error: ${err?.message || "Failed"}`);
     } finally {
       setLoading(false);

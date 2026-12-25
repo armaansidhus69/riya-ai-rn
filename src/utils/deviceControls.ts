@@ -42,8 +42,10 @@ export const DeviceController = {
     const url = `sms:${clean}${message ? `${sep}body=${encodeURIComponent(message)}` : ""}`;
     try {
       await Linking.openURL(url);
+      logger.info("device.send_sms");
       return { success: true, message: `Opening SMS composer for ${recipient}.` };
     } catch (err: any) {
+      logger.error("device.send_sms_failed", err);
       return { success: false, message: err?.message || "Failed to open SMS." };
     }
   },
@@ -51,8 +53,10 @@ export const DeviceController = {
   openUrl: async (url: string): Promise<DeviceActionResult> => {
     try {
       await Linking.openURL(url);
+      logger.info("device.open_url");
       return { success: true, message: `Opened ${url}` };
     } catch (err: any) {
+      logger.error("device.open_url_failed", err);
       return { success: false, message: err?.message || "Failed to open URL." };
     }
   },

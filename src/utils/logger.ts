@@ -6,6 +6,8 @@ export interface LogEntry {
   timestamp: string;
   level: LogLevel;
   service: string;
+  env: "dev" | "release";
+  version: string;
   platform: string;
   event: string;
   requestId?: string;
@@ -78,6 +80,8 @@ function emit(
     timestamp: new Date().toISOString(),
     level,
     service: "riya-ai-rn",
+    env: typeof __DEV__ !== "undefined" && __DEV__ ? "dev" : "release",
+    version: "1.0.7",
     platform: Platform.OS,
     event,
     ...(opts?.requestId ? { requestId: opts.requestId } : {}),

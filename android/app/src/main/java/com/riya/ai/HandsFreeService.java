@@ -104,7 +104,7 @@ public class HandsFreeService extends Service {
 
     private void startService() {
         if (isRecording) {
-            Log.d(TAG, "Service already running");
+            if (BuildConfig.DEBUG) Log.d(TAG, "Service already running");
             return;
         }
 
@@ -122,7 +122,7 @@ public class HandsFreeService extends Service {
         initSpeechRecognizer();
 
         notifyState("started", "Hands-free service started");
-        Log.d(TAG, "Hands-free service started");
+        if (BuildConfig.DEBUG) Log.d(TAG, "Hands-free service started");
     }
 
     private void stopService() {
@@ -131,7 +131,7 @@ public class HandsFreeService extends Service {
         stopForeground(true);
         stopSelf();
         notifyState("stopped", "Hands-free service stopped");
-        Log.d(TAG, "Hands-free service stopped");
+        if (BuildConfig.DEBUG) Log.d(TAG, "Hands-free service stopped");
     }
 
     // ─── Wake-Word Detection via SpeechRecognizer ─────────────────
@@ -158,12 +158,12 @@ public class HandsFreeService extends Service {
                     @Override
                     public void onReadyForSpeech(Bundle params) {
                         recognizerListening = true;
-                        Log.d(TAG, "SpeechRecognizer: onReadyForSpeech");
+                        if (BuildConfig.DEBUG) Log.d(TAG, "SpeechRecognizer: onReadyForSpeech");
                     }
 
                     @Override
                     public void onBeginningOfSpeech() {
-                        Log.d(TAG, "SpeechRecognizer: onBeginningOfSpeech");
+                        if (BuildConfig.DEBUG) Log.d(TAG, "SpeechRecognizer: onBeginningOfSpeech");
                     }
 
                     @Override
@@ -179,7 +179,7 @@ public class HandsFreeService extends Service {
                     @Override
                     public void onEndOfSpeech() {
                         recognizerListening = false;
-                        Log.d(TAG, "SpeechRecognizer: onEndOfSpeech");
+                        if (BuildConfig.DEBUG) Log.d(TAG, "SpeechRecognizer: onEndOfSpeech");
                     }
 
                     @Override
@@ -495,7 +495,7 @@ public class HandsFreeService extends Service {
      * and command capture begins. Prevents dual-microphone contention.
      */
     private void pauseListening() {
-        Log.d(TAG, "Pausing listening (wake detected, command capture starting)");
+        if (BuildConfig.DEBUG) Log.d(TAG, "Pausing listening (wake detected, command capture starting)");
         isRecording = false;
         stopSpeechRecognizer();
         updateNotification("Command captured — processing...");
@@ -506,7 +506,7 @@ public class HandsFreeService extends Service {
      * and TTS finishes. Restarts wake-word detection.
      */
     private void resumeListening() {
-        Log.d(TAG, "Resuming listening (back to wake-word detection)");
+        if (BuildConfig.DEBUG) Log.d(TAG, "Resuming listening (back to wake-word detection)");
         if (!isRecording) {
             isRecording = true;
             initSpeechRecognizer();

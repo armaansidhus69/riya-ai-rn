@@ -223,9 +223,12 @@ export default function App() {
     }
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next)).catch((err) =>
+        logger.warn("storage.save_failed", { key: STORAGE_KEYS.SETTINGS }, { err })
+      );
       return next;
     });
+    logger.info("settings.updated", { keys: Object.keys(patch) });
   }, []);
 
   const handsFreeActiveRef = useRef(handsFreeActive);
@@ -235,7 +238,7 @@ export default function App() {
     (text: string) => {
       setIsSpeaking(true);
       if (handsFreeActiveRef.current) {
-        pauseHandsFree().catch(() => {});
+        pauseHandsFree().catch((err) => logger.warn("handsfree.pause_failed", undefined, { err }));
       }
       SpeechController.speak(text, {
         rate: settings.speechRate,
@@ -247,14 +250,17 @@ export default function App() {
           setIsSpeaking(false);
           if (handsFreeActiveRef.current) {
             setTimeout(() => {
-              resumeHandsFree().catch(() => {});
+              resumeHandsFree().catch((err) =>
+                logger.warn("handsfree.resume_failed", undefined, { err })
+              );
             }, 350);
           }
         },
-      }).catch(() => {
+      }).catch((err) => {
+        logger.warn("speech.speak_failed", undefined, { err });
         setIsSpeaking(false);
         if (handsFreeActiveRef.current) {
-          resumeHandsFree().catch(() => {});
+          resumeHandsFree().catch((e) => logger.warn("handsfree.resume_failed", undefined, { err: e }));
         }
       });
     },
@@ -265,7 +271,7 @@ export default function App() {
     SpeechController.stop();
     setIsSpeaking(false);
     if (handsFreeActiveRef.current) {
-      resumeHandsFree().catch(() => {});
+      resumeHandsFree().catch((err) => logger.warn("handsfree.resume_failed", undefined, { err }));
     }
   }, []);
 
@@ -372,11 +378,17 @@ export default function App() {
         } else if (data?.intent === "DEVICE_ACTION" && data?.deviceActionData) {
           const act = data.deviceActionData;
           if (act.actionType === "MAKE_CALL" && act.recipient) {
-            DeviceController.makeCall(act.recipient).catch(() => {});
+            DeviceController.makeCall(act.recipient).catch((err) =>
+              logger.warn("device.action_failed", { actionType: "MAKE_CALL" }, { err })
+            );
           } else if (act.actionType === "SEND_SMS" && act.recipient) {
-            DeviceController.sendSMS(act.recipient, act.message || "").catch(() => {});
+            DeviceController.sendSMS(act.recipient, act.message || "").catch((err) =>
+              logger.warn("device.action_failed", { actionType: "SEND_SMS" }, { err })
+            );
           } else if (act.actionType === "VIBRATE_PHONE") {
-            DeviceController.vibratePhone().catch(() => {});
+            DeviceController.vibratePhone().catch((err) =>
+              logger.warn("device.action_failed", { actionType: "VIBRATE_PHONE" }, { err })
+            );
           }
         }
 
@@ -409,7 +421,9 @@ export default function App() {
 
   // Sync & listen for native wake-word events if compiled with Android native module
   useEffect(() => {
-    isHandsFreeRunning().then(setHandsFreeActive).catch(() => {});
+    isHandsFreeRunning()
+      .then(setHandsFreeActive)
+      .catch((err) => logger.warn("handsfree.status_check_failed", undefined, { err }));
 
     const unsubWake = addHandsFreeListener("wakeDetected", (evt) => {
       const cmd = String(evt?.command || "").trim();
@@ -530,7 +544,8 @@ export default function App() {
           {activeTab === "tasks" && (
             <TasksView
               tasks={tasks}
-              onAddTask={(title, priority) =>
+              onAddTask={(title, priority) => {
+                logger.info("task.created", { priority });
                 persistTasks([
                   {
                     id: `${Date.now()}`,
@@ -544,27 +559,35 @@ export default function App() {
                     }),
                   },
                   ...tasks,
-                ])
-              }
-              onToggleTask={(id) =>
+                ]);
+              }}
+              onToggleTask={(id) => {
+                logger.info("task.toggled", { id });
                 persistTasks(
                   tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
-                )
-              }
-              onDeleteTask={(id) => persistTasks(tasks.filter((t) => t.id !== id))}
+                );
+              }}
+              onDeleteTask={(id) => {
+                logger.info("task.deleted", { id });
+                persistTasks(tasks.filter((t) => t.id !== id));
+              }}
             />
           )}
           {activeTab === "memory" && (
             <MemoryView
               memories={memories}
               onAddMemory={(key, value, category) => {
+                logger.info("memory.created", { category });
                 const now = new Date().toISOString();
                 persistMemories([
                   { id: `${Date.now()}`, key, value, category, createdAt: now, updatedAt: now },
                   ...memories,
                 ]);
               }}
-              onDeleteMemory={(id) => persistMemories(memories.filter((m) => m.id !== id))}
+              onDeleteMemory={(id) => {
+                logger.info("memory.deleted", { id });
+                persistMemories(memories.filter((m) => m.id !== id));
+              }}
             />
           )}
           {activeTab === "translator" && <TranslatorView />}
@@ -603,9 +626,11 @@ export default function App() {
               const loaded: Message[] = raw ? JSON.parse(raw) : [];
               messagesRef.current = loaded;
               setMessages(loaded);
-              AsyncStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(loaded)).catch(() => {});
-            } catch {
-              // ignore
+              AsyncStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(loaded)).catch((err) =>
+                logger.warn("storage.save_failed", { key: STORAGE_KEYS.MESSAGES }, { err })
+              );
+            } catch (err) {
+              logger.warn("storage.conversation_load_failed", { id }, { err });
             }
           }}
           onNewChat={() => {
@@ -626,15 +651,18 @@ export default function App() {
               AsyncStorage.setItem(
                 `jarvis_conv_${newId}`,
                 JSON.stringify(messagesRef.current)
-              ).catch(() => {});
+              ).catch((err) => logger.warn("storage.save_failed", { key: "conversation" }, { err }));
               persistConversations([conv, ...conversations]);
             }
             setActiveConversationId(null);
             persistMessages([]);
           }}
           onDelete={(id) => {
+            logger.info("conversation.deleted", { id });
             persistConversations(conversations.filter((c) => c.id !== id));
-            AsyncStorage.removeItem(`jarvis_conv_${id}`).catch(() => {});
+            AsyncStorage.removeItem(`jarvis_conv_${id}`).catch((err) =>
+              logger.warn("storage.remove_failed", { key: "conversation" }, { err })
+            );
             if (activeConversationId === id) {
               setActiveConversationId(null);
               persistMessages([]);
