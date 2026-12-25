@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { memo, useCallback, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   Platform,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { Send, Volume2, Square, Mic, MicOff } from "lucide-react-native";
+import { Send, Volume2, Square, Mic, MicOff, RotateCcw } from "lucide-react-native";
 import type { Message } from "../types";
 import { AI_FONTS, AI_UI } from "../theme";
 import { ArcReactorButton } from "./ArcReactorButton";
@@ -34,6 +34,68 @@ const SUGGESTIONS = [
   "Tell me a quick motivational quote",
 ];
 
+interface BubbleProps {
+  item: Message;
+  isSpeaking: boolean;
+  lastUserText?: string;
+  onSpeak: (text: string) => void;
+  onStop: () => void;
+  onRetry?: (text: string) => void;
+}
+
+const MessageBubble = memo<BubbleProps>(
+  ({ item, isSpeaking, lastUserText, onSpeak, onStop, onRetry }) => {
+    const isUser = item.role === "user";
+    const isError = !isUser && item.text.startsWith("Connection error:");
+
+    return (
+      <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowAssistant]}>
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
+          <Text style={[styles.senderTag, isUser ? styles.senderUser : styles.senderRiya]}>
+            {isUser ? "YOU" : "RIYA"}
+          </Text>
+          {!isUser && item.intent && item.intent !== "CHAT" && (
+            <Text style={styles.intentTag}>{item.intent.replace("_", " ")}</Text>
+          )}
+          <Text selectable style={styles.msgText}>
+            {item.text}
+          </Text>
+          <View style={styles.msgFooter}>
+            <Text style={styles.timeText}>{item.timestamp}</Text>
+            <View style={styles.footerActions}>
+              {isError && lastUserText && onRetry ? (
+                <TouchableOpacity
+                  style={styles.retryPill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry message"
+                  onPress={() => onRetry(lastUserText)}
+                >
+                  <RotateCcw size={12} strokeWidth={1.8} color={AI_UI.primaryText} />
+                  <Text style={styles.retryText}>Retry</Text>
+                </TouchableOpacity>
+              ) : null}
+              {!isUser && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isSpeaking ? "Stop speaking" : "Speak reply"}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  onPress={() => (isSpeaking ? onStop() : onSpeak(item.spokenText || item.text))}
+                >
+                  {isSpeaking ? (
+                    <Square size={14} strokeWidth={1.8} color={AI_UI.danger} />
+                  ) : (
+                    <Volume2 size={14} strokeWidth={1.8} color={AI_UI.accentBlue} />
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+);
+
 export const ChatView: React.FC<Props> = ({
   messages,
   isLoading,
@@ -47,12 +109,30 @@ export const ChatView: React.FC<Props> = ({
   const [input, setInput] = useState("");
   const listRef = useRef<FlatList<Message>>(null);
 
-  const handleSend = () => {
+  const handleSend = useCallback(() => {
     const trimmed = input.trim();
     if (!trimmed || isLoading) return;
     setInput("");
     onSendMessage(trimmed);
-  };
+  }, [input, isLoading, onSendMessage]);
+
+  const keyExtractor = useCallback((item: Message) => item.id, []);
+
+  const lastUserText = [...messages].reverse().find((m) => m.role === "user")?.text;
+
+  const renderItem = useCallback(
+    ({ item }: { item: Message }) => (
+      <MessageBubble
+        item={item}
+        isSpeaking={isSpeaking}
+        lastUserText={lastUserText}
+        onSpeak={onSpeakMessage}
+        onStop={onStopSpeaking}
+        onRetry={onSendMessage}
+      />
+    ),
+    [isSpeaking, lastUserText, onSpeakMessage, onStopSpeaking, onSendMessage]
+  );
 
   return (
     <KeyboardAvoidingView
@@ -63,7 +143,9 @@ export const ChatView: React.FC<Props> = ({
       <FlatList
         ref={listRef}
         data={messages}
-        keyExtractor={(item) => item.id}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.listContent}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListEmptyComponent={
@@ -83,6 +165,7 @@ export const ChatView: React.FC<Props> = ({
                 <TouchableOpacity
                   key={s}
                   style={styles.chip}
+                  accessibilityRole="button"
                   onPress={() => onSendMessage(s)}
                 >
                   <Text style={styles.chipText}>{s}</Text>
@@ -91,39 +174,6 @@ export const ChatView: React.FC<Props> = ({
             </View>
           </View>
         }
-        renderItem={({ item }) => {
-          const isUser = item.role === "user";
-          return (
-            <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowAssistant]}>
-              <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
-                <Text style={[styles.senderTag, isUser ? styles.senderUser : styles.senderRiya]}>
-                  {isUser ? "YOU" : "RIYA"}
-                </Text>
-                {!isUser && item.intent && item.intent !== "CHAT" && (
-                  <Text style={styles.intentTag}>{item.intent.replace("_", " ")}</Text>
-                )}
-                <Text style={styles.msgText}>{item.text}</Text>
-                <View style={styles.msgFooter}>
-                  <Text style={styles.timeText}>{item.timestamp}</Text>
-                  {!isUser && (
-                    <TouchableOpacity
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      onPress={() =>
-                        isSpeaking ? onStopSpeaking() : onSpeakMessage(item.spokenText || item.text)
-                      }
-                    >
-                      {isSpeaking ? (
-                        <Square size={14} strokeWidth={1.8} color={AI_UI.danger} />
-                      ) : (
-                        <Volume2 size={14} strokeWidth={1.8} color={AI_UI.accentBlue} />
-                      )}
-                    </TouchableOpacity>
-                  )}
-                </View>
-              </View>
-            </View>
-          );
-        }}
       />
 
       {isLoading && (
@@ -137,6 +187,8 @@ export const ChatView: React.FC<Props> = ({
         <BlurView intensity={60} tint="dark" style={styles.inputBar}>
           <TouchableOpacity
             style={[styles.micBtn, handsFreeActive && styles.micBtnActive]}
+            accessibilityRole="button"
+            accessibilityLabel={handsFreeActive ? "Stop hands-free" : "Start hands-free"}
             onPress={onToggleHandsFree}
           >
             {handsFreeActive ? (
@@ -155,7 +207,9 @@ export const ChatView: React.FC<Props> = ({
             maxLength={2000}
           />
           <TouchableOpacity
-            style={[styles.sendBtn, (!input.trim() || isLoading) && { opacity: 0.4 }]}
+            style={[styles.sendBtn, (!input.trim() || isLoading) && styles.sendBtnDisabled]}
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
             onPress={handleSend}
             disabled={!input.trim() || isLoading}
           >
@@ -204,7 +258,7 @@ const styles = StyleSheet.create({
     borderColor: AI_UI.cardBorder,
     borderRadius: 999,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   chipText: { color: AI_UI.textSoft, fontSize: 12, fontFamily: AI_FONTS.medium },
   msgRow: { flexDirection: "row" },
@@ -213,6 +267,7 @@ const styles = StyleSheet.create({
   bubble: {
     maxWidth: "85%",
     borderRadius: 18,
+    borderCurve: "continuous",
     padding: 13,
     borderWidth: 1,
   },
@@ -252,6 +307,25 @@ const styles = StyleSheet.create({
     marginTop: 6,
     gap: 12,
   },
+  footerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  retryPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  retryText: {
+    color: AI_UI.primaryText,
+    fontSize: 11,
+    fontFamily: AI_FONTS.semi,
+  },
   timeText: { color: AI_UI.muted, fontSize: 10, fontFamily: AI_FONTS.regular },
   typingRow: {
     flexDirection: "row",
@@ -278,9 +352,9 @@ const styles = StyleSheet.create({
     borderColor: AI_UI.border,
   },
   micBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
     borderColor: AI_UI.cardBorder,
@@ -296,16 +370,19 @@ const styles = StyleSheet.create({
     color: AI_UI.text,
     fontFamily: AI_FONTS.regular,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 10,
     fontSize: 15,
     maxHeight: 100,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: AI_UI.primaryBg,
     alignItems: "center",
     justifyContent: "center",
+  },
+  sendBtnDisabled: {
+    opacity: 0.4,
   },
 });

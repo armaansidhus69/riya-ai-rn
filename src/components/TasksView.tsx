@@ -63,6 +63,7 @@ export const TasksView: React.FC<Props> = ({
       <FlatList
         data={tasks}
         keyExtractor={(t) => t.id}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ListEmptyComponent={<Text style={styles.empty}>No tasks yet.</Text>}
         renderItem={({ item }) => (

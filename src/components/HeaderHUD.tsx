@@ -23,7 +23,12 @@ export const HeaderHUD: React.FC<Props> = ({
 }) => {
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.iconBtn} onPress={onOpenHistory}>
+      <TouchableOpacity
+        style={styles.iconBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Open chat history"
+        onPress={onOpenHistory}
+      >
         <Menu size={19} strokeWidth={1.8} color={AI_UI.text} />
       </TouchableOpacity>
 
@@ -37,14 +42,24 @@ export const HeaderHUD: React.FC<Props> = ({
       </View>
 
       <View style={styles.rightRow}>
-        <TouchableOpacity style={styles.iconBtn} onPress={onToggleAutoSpeak}>
+        <TouchableOpacity
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel={autoSpeak ? "Mute auto-speak" : "Enable auto-speak"}
+          onPress={onToggleAutoSpeak}
+        >
           {autoSpeak ? (
             <Volume2 size={19} strokeWidth={1.8} color={AI_UI.text} />
           ) : (
             <VolumeX size={19} strokeWidth={1.8} color={AI_UI.muted} />
           )}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.iconBtn} onPress={onOpenSettings}>
+        <TouchableOpacity
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Open settings"
+          onPress={onOpenSettings}
+        >
           <Settings size={19} strokeWidth={1.8} color={AI_UI.text} />
         </TouchableOpacity>
       </View>
@@ -64,9 +79,9 @@ const styles = StyleSheet.create({
     borderBottomColor: AI_UI.hairline,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: AI_UI.panel,
     borderWidth: 1,
     borderColor: AI_UI.border,

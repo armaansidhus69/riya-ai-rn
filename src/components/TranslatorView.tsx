@@ -54,7 +54,11 @@ export const TranslatorView: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.label}>Text to translate</Text>
       <TextInput
         style={styles.textArea}
@@ -98,7 +102,9 @@ export const TranslatorView: React.FC = () => {
 
       {!!result && (
         <View style={styles.resultCard}>
-          <Text style={styles.resultText}>{result}</Text>
+          <Text selectable style={styles.resultText}>
+            {result}
+          </Text>
           <View style={styles.resultActions}>
             <TouchableOpacity style={styles.actionBtn} onPress={() => SpeechController.speak(result)}>
               <Volume2 size={16} strokeWidth={1.8} color={AI_UI.accentBlue} />

@@ -51,6 +51,7 @@ export const MemoryView: React.FC<Props> = ({
       <FlatList
         data={memories}
         keyExtractor={(m) => m.id}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ListEmptyComponent={<Text style={styles.empty}>No memories saved yet.</Text>}
         renderItem={({ item }) => (
@@ -60,11 +61,18 @@ export const MemoryView: React.FC<Props> = ({
                 <Brain size={15} strokeWidth={1.8} color={AI_UI.accentBlue} />
                 <Text style={styles.keyText}>{item.key}</Text>
               </View>
-              <TouchableOpacity onPress={() => onDeleteMemory(item.id)}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${item.key}`}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => onDeleteMemory(item.id)}
+              >
                 <Trash2 size={16} strokeWidth={1.8} color={AI_UI.danger} />
               </TouchableOpacity>
             </View>
-            <Text style={styles.valText}>{item.value}</Text>
+            <Text selectable style={styles.valText}>
+              {item.value}
+            </Text>
             <Text style={styles.catText}>{item.category.toUpperCase()}</Text>
           </View>
         )}

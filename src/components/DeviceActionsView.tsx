@@ -43,7 +43,11 @@ export const DeviceActionsView: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Hands-Free Wake Word (Android Native)</Text>
         <Text style={styles.cardSub}>
