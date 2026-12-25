@@ -17,7 +17,7 @@ import {
   isAuthConfigured,
   type AuthUser,
 } from "../utils/auth";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 
 interface Props {
   onAuthenticated: (user: AuthUser) => void;
@@ -92,7 +92,7 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
       <View style={styles.card}>
         <View style={styles.logoRow}>
           <View style={styles.logoBadge}>
-            <Sparkles size={26} color={THEME.cyan} />
+            <Sparkles size={24} strokeWidth={1.8} color={AI_UI.accentBlue} />
           </View>
           <View>
             <Text style={styles.title}>RIYA AI</Text>
@@ -103,8 +103,8 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
         {!isAuthConfigured && (
           <View style={styles.warningBox}>
             <Text style={styles.warningText}>
-              Supabase Auth env vars (EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY) are
-              not set in this build.
+              Supabase Auth env vars are not set in this build. You can continue in Guest / Local
+              Mode.
             </Text>
             {onContinueOffline && (
               <TouchableOpacity style={styles.secondaryBtn} onPress={onContinueOffline}>
@@ -136,11 +136,11 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
         </View>
 
         <View style={styles.inputWrap}>
-          <Mail size={18} color={THEME.textDim} />
+          <Mail size={18} strokeWidth={1.8} color={AI_UI.muted} />
           <TextInput
             style={styles.input}
             placeholder="Email address"
-            placeholderTextColor={THEME.textDim}
+            placeholderTextColor={AI_UI.muted}
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
@@ -149,11 +149,11 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
         </View>
 
         <View style={styles.inputWrap}>
-          <Lock size={18} color={THEME.textDim} />
+          <Lock size={18} strokeWidth={1.8} color={AI_UI.muted} />
           <TextInput
             style={styles.input}
             placeholder="Password"
-            placeholderTextColor={THEME.textDim}
+            placeholderTextColor={AI_UI.muted}
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -169,7 +169,7 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#030712" />
+            <ActivityIndicator color={AI_UI.primaryText} />
           ) : (
             <Text style={styles.primaryBtnText}>
               {mode === "signin" ? "Sign In" : "Create Account"}
@@ -190,16 +190,16 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.bg,
     justifyContent: "center",
     padding: 20,
   },
   card: {
-    backgroundColor: THEME.surface,
-    borderRadius: 20,
+    backgroundColor: AI_UI.dialogBg,
+    borderRadius: 24,
     padding: 24,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.border,
   },
   logoRow: {
     flexDirection: "row",
@@ -210,41 +210,43 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 48,
     height: 48,
-    borderRadius: 14,
-    backgroundColor: THEME.cyanSoft,
+    borderRadius: 16,
+    backgroundColor: AI_UI.panel,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(6, 182, 212, 0.35)",
+    borderColor: AI_UI.border,
   },
   title: {
     fontSize: 22,
-    fontWeight: "800",
-    color: THEME.text,
+    fontFamily: AI_FONTS.bold,
+    color: AI_UI.text,
     letterSpacing: 1,
   },
   subtitle: {
     fontSize: 13,
-    color: THEME.textMuted,
+    fontFamily: AI_FONTS.regular,
+    color: AI_UI.muted,
   },
   warningBox: {
-    backgroundColor: "rgba(245, 158, 11, 0.12)",
-    borderColor: "rgba(245, 158, 11, 0.35)",
+    backgroundColor: AI_UI.cardBg,
+    borderColor: AI_UI.cardBorder,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 18,
     padding: 12,
     marginBottom: 16,
     gap: 10,
   },
   warningText: {
-    color: "#fbbf24",
+    color: AI_UI.mutedGlass,
     fontSize: 12,
+    fontFamily: AI_FONTS.regular,
     lineHeight: 17,
   },
   tabRow: {
     flexDirection: "row",
-    backgroundColor: THEME.bg,
-    borderRadius: 12,
+    backgroundColor: AI_UI.pillBg,
+    borderRadius: 999,
     padding: 4,
     marginBottom: 16,
   },
@@ -252,67 +254,70 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     alignItems: "center",
-    borderRadius: 9,
+    borderRadius: 999,
   },
   tabActive: {
-    backgroundColor: THEME.cyanSoft,
+    backgroundColor: AI_UI.pillActiveBg,
   },
   tabText: {
-    color: THEME.textMuted,
-    fontWeight: "600",
+    color: AI_UI.muted,
+    fontFamily: AI_FONTS.semi,
     fontSize: 14,
   },
   tabTextActive: {
-    color: THEME.cyan,
+    color: AI_UI.pillActiveText,
   },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 12,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 14,
     paddingHorizontal: 14,
     marginBottom: 12,
     gap: 10,
   },
   input: {
     flex: 1,
-    color: THEME.text,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
     paddingVertical: 12,
     fontSize: 15,
   },
   errorText: {
-    color: THEME.rose,
+    color: AI_UI.danger,
     fontSize: 13,
+    fontFamily: AI_FONTS.regular,
     marginBottom: 10,
   },
   noticeText: {
-    color: THEME.emerald,
+    color: AI_UI.accentBlue,
     fontSize: 13,
+    fontFamily: AI_FONTS.regular,
     marginBottom: 10,
   },
   primaryBtn: {
-    backgroundColor: THEME.cyan,
-    borderRadius: 12,
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 4,
   },
   primaryBtnText: {
-    color: "#030712",
-    fontWeight: "700",
+    color: AI_UI.primaryText,
+    fontFamily: AI_FONTS.semi,
     fontSize: 15,
   },
   secondaryBtn: {
-    backgroundColor: THEME.cyanSoft,
-    borderRadius: 10,
-    paddingVertical: 10,
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingVertical: 11,
     alignItems: "center",
   },
   secondaryBtnText: {
-    color: THEME.cyan,
-    fontWeight: "600",
+    color: AI_UI.primaryText,
+    fontFamily: AI_FONTS.semi,
     fontSize: 13,
   },
   linkBtn: {
@@ -320,7 +325,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   linkText: {
-    color: THEME.textMuted,
+    color: AI_UI.muted,
     fontSize: 13,
+    fontFamily: AI_FONTS.regular,
   },
 });

@@ -10,9 +10,10 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { BlurView } from "expo-blur";
 import { Send, Volume2, Square, Mic, MicOff } from "lucide-react-native";
 import type { Message } from "../types";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 import { ArcReactorButton } from "./ArcReactorButton";
 
 interface Props {
@@ -101,7 +102,7 @@ export const ChatView: React.FC<Props> = ({
                 {!isUser && item.intent && item.intent !== "CHAT" && (
                   <Text style={styles.intentTag}>{item.intent.replace("_", " ")}</Text>
                 )}
-                <Text style={[styles.msgText, isUser && styles.msgTextUser]}>{item.text}</Text>
+                <Text style={styles.msgText}>{item.text}</Text>
                 <View style={styles.msgFooter}>
                   <Text style={styles.timeText}>{item.timestamp}</Text>
                   {!isUser && (
@@ -112,9 +113,9 @@ export const ChatView: React.FC<Props> = ({
                       }
                     >
                       {isSpeaking ? (
-                        <Square size={14} color={THEME.rose} />
+                        <Square size={14} strokeWidth={1.8} color={AI_UI.danger} />
                       ) : (
-                        <Volume2 size={14} color={THEME.cyan} />
+                        <Volume2 size={14} strokeWidth={1.8} color={AI_UI.accentBlue} />
                       )}
                     </TouchableOpacity>
                   )}
@@ -127,55 +128,70 @@ export const ChatView: React.FC<Props> = ({
 
       {isLoading && (
         <View style={styles.typingRow}>
-          <ActivityIndicator size="small" color={THEME.cyan} />
+          <ActivityIndicator size="small" color={AI_UI.accentBlue} />
           <Text style={styles.typingText}>Riya is thinking...</Text>
         </View>
       )}
 
-      <View style={styles.inputBar}>
-        <TouchableOpacity
-          style={[styles.micBtn, handsFreeActive && styles.micBtnActive]}
-          onPress={onToggleHandsFree}
-        >
-          {handsFreeActive ? (
-            <Mic size={18} color="#030712" />
-          ) : (
-            <MicOff size={18} color={THEME.cyan} />
-          )}
-        </TouchableOpacity>
-        <TextInput
-          style={styles.input}
-          placeholder="Ask Riya anything..."
-          placeholderTextColor={THEME.textDim}
-          value={input}
-          onChangeText={setInput}
-          multiline
-          maxLength={2000}
-        />
-        <TouchableOpacity
-          style={[styles.sendBtn, (!input.trim() || isLoading) && { opacity: 0.45 }]}
-          onPress={handleSend}
-          disabled={!input.trim() || isLoading}
-        >
-          <Send size={18} color="#030712" />
-        </TouchableOpacity>
+      <View style={styles.inputBarOuter}>
+        <BlurView intensity={60} tint="dark" style={styles.inputBar}>
+          <TouchableOpacity
+            style={[styles.micBtn, handsFreeActive && styles.micBtnActive]}
+            onPress={onToggleHandsFree}
+          >
+            {handsFreeActive ? (
+              <Mic size={18} strokeWidth={1.8} color={AI_UI.primaryText} />
+            ) : (
+              <MicOff size={18} strokeWidth={1.8} color={AI_UI.text} />
+            )}
+          </TouchableOpacity>
+          <TextInput
+            style={styles.input}
+            placeholder="Ask Riya anything..."
+            placeholderTextColor={AI_UI.muted}
+            value={input}
+            onChangeText={setInput}
+            multiline
+            maxLength={2000}
+          />
+          <TouchableOpacity
+            style={[styles.sendBtn, (!input.trim() || isLoading) && { opacity: 0.4 }]}
+            onPress={handleSend}
+            disabled={!input.trim() || isLoading}
+          >
+            <Send size={17} strokeWidth={1.8} color={AI_UI.primaryText} />
+          </TouchableOpacity>
+        </BlurView>
       </View>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg },
+  container: { flex: 1, backgroundColor: AI_UI.bg },
   listContent: { padding: 14, gap: 10, flexGrow: 1 },
   emptyBox: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 32,
+    paddingVertical: 28,
     paddingHorizontal: 16,
   },
-  emptyTitle: { color: THEME.cyan, fontSize: 22, fontWeight: "800", marginTop: 18, marginBottom: 6 },
-  emptySub: { color: THEME.textMuted, fontSize: 13, textAlign: "center", lineHeight: 19, marginBottom: 18 },
+  emptyTitle: {
+    color: AI_UI.text,
+    fontSize: 22,
+    fontFamily: AI_FONTS.bold,
+    marginTop: 18,
+    marginBottom: 6,
+  },
+  emptySub: {
+    color: AI_UI.muted,
+    fontSize: 13,
+    fontFamily: AI_FONTS.regular,
+    textAlign: "center",
+    lineHeight: 19,
+    marginBottom: 18,
+  },
   chipsWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -183,43 +199,52 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    backgroundColor: THEME.surfaceAlt,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 20,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
-  chipText: { color: THEME.text, fontSize: 12, fontWeight: "600" },
+  chipText: { color: AI_UI.textSoft, fontSize: 12, fontFamily: AI_FONTS.medium },
   msgRow: { flexDirection: "row" },
   msgRowUser: { justifyContent: "flex-end" },
   msgRowAssistant: { justifyContent: "flex-start" },
   bubble: {
     maxWidth: "85%",
-    borderRadius: 16,
-    padding: 12,
+    borderRadius: 18,
+    padding: 13,
     borderWidth: 1,
   },
   bubbleUser: {
-    backgroundColor: THEME.cyanSoft,
-    borderColor: "rgba(6, 182, 212, 0.4)",
+    backgroundColor: AI_UI.panelStrong,
+    borderColor: AI_UI.border,
   },
   bubbleAssistant: {
-    backgroundColor: THEME.surface,
-    borderColor: THEME.border,
+    backgroundColor: AI_UI.cardBg,
+    borderColor: AI_UI.cardBorder,
   },
-  senderTag: { fontSize: 10, fontWeight: "800", letterSpacing: 0.8, marginBottom: 3 },
-  senderUser: { color: THEME.cyan },
-  senderRiya: { color: THEME.emerald },
-  intentTag: {
-    color: THEME.amber,
+  senderTag: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: AI_FONTS.bold,
+    letterSpacing: 0.8,
+    marginBottom: 3,
+  },
+  senderUser: { color: AI_UI.text },
+  senderRiya: { color: AI_UI.accentBlue },
+  intentTag: {
+    color: AI_UI.accentPink,
+    fontSize: 10,
+    fontFamily: AI_FONTS.semi,
     marginBottom: 4,
     letterSpacing: 0.5,
   },
-  msgText: { color: THEME.text, fontSize: 15, lineHeight: 21 },
-  msgTextUser: { color: "#e0f2fe" },
+  msgText: {
+    color: AI_UI.textSoft,
+    fontSize: 15,
+    fontFamily: AI_FONTS.regular,
+    lineHeight: 21,
+  },
   msgFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -227,55 +252,59 @@ const styles = StyleSheet.create({
     marginTop: 6,
     gap: 12,
   },
-  timeText: { color: THEME.textDim, fontSize: 10 },
+  timeText: { color: AI_UI.muted, fontSize: 10, fontFamily: AI_FONTS.regular },
   typingRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 6,
   },
-  typingText: { color: THEME.textMuted, fontSize: 12 },
+  typingText: { color: AI_UI.mutedGlass, fontSize: 12, fontFamily: AI_FONTS.medium },
+  inputBarOuter: {
+    paddingHorizontal: 14,
+    paddingBottom: 96,
+    paddingTop: 4,
+  },
   inputBar: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 8,
-    padding: 10,
-    backgroundColor: THEME.surface,
-    borderTopWidth: 1,
-    borderTopColor: THEME.border,
+    padding: 6,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: AI_UI.panel,
+    borderWidth: 1,
+    borderColor: AI_UI.border,
   },
   micBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: THEME.surfaceAlt,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
     alignItems: "center",
     justifyContent: "center",
   },
   micBtnActive: {
-    backgroundColor: THEME.amber,
-    borderColor: THEME.amber,
+    backgroundColor: AI_UI.primaryBg,
+    borderColor: AI_UI.primaryBg,
   },
   input: {
     flex: 1,
-    backgroundColor: THEME.surfaceAlt,
-    borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 22,
-    color: THEME.text,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     fontSize: 15,
-    maxHeight: 110,
+    maxHeight: 100,
   },
   sendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: THEME.cyan,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: AI_UI.primaryBg,
     alignItems: "center",
     justifyContent: "center",
   },

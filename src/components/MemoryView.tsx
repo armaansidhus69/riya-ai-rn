@@ -1,15 +1,8 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  StyleSheet,
-} from "react-native";
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from "react-native";
 import { Plus, Trash2, Brain } from "lucide-react-native";
 import type { MemoryFact } from "../types";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 
 interface Props {
   memories: MemoryFact[];
@@ -38,19 +31,19 @@ export const MemoryView: React.FC<Props> = ({
         <TextInput
           style={styles.input}
           placeholder="Label (e.g., Favorite Food)"
-          placeholderTextColor={THEME.textDim}
+          placeholderTextColor={AI_UI.muted}
           value={keyText}
           onChangeText={setKeyText}
         />
         <TextInput
           style={styles.input}
           placeholder="Detail to remember..."
-          placeholderTextColor={THEME.textDim}
+          placeholderTextColor={AI_UI.muted}
           value={valueText}
           onChangeText={setValueText}
         />
         <TouchableOpacity style={styles.addBtn} onPress={handleAdd}>
-          <Plus size={18} color="#030712" />
+          <Plus size={17} strokeWidth={1.8} color={AI_UI.primaryText} />
           <Text style={styles.addBtnText}>Save Memory</Text>
         </TouchableOpacity>
       </View>
@@ -64,11 +57,11 @@ export const MemoryView: React.FC<Props> = ({
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.keyRow}>
-                <Brain size={15} color={THEME.cyan} />
+                <Brain size={15} strokeWidth={1.8} color={AI_UI.accentBlue} />
                 <Text style={styles.keyText}>{item.key}</Text>
               </View>
               <TouchableOpacity onPress={() => onDeleteMemory(item.id)}>
-                <Trash2 size={16} color={THEME.rose} />
+                <Trash2 size={16} strokeWidth={1.8} color={AI_UI.danger} />
               </TouchableOpacity>
             </View>
             <Text style={styles.valText}>{item.value}</Text>
@@ -81,23 +74,24 @@ export const MemoryView: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg, padding: 14 },
+  container: { flex: 1, backgroundColor: AI_UI.bg, padding: 14 },
   addCard: {
-    backgroundColor: THEME.surface,
-    borderRadius: 14,
-    padding: 12,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
     marginBottom: 14,
     gap: 8,
   },
   input: {
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 10,
-    color: THEME.text,
-    paddingHorizontal: 12,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 14,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
   },
@@ -106,19 +100,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: THEME.cyan,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: AI_UI.primaryBg,
+    paddingVertical: 11,
+    borderRadius: 999,
+    marginTop: 2,
   },
-  addBtnText: { color: "#030712", fontWeight: "700", fontSize: 14 },
-  list: { gap: 10 },
-  empty: { color: THEME.textDim, textAlign: "center", marginTop: 40 },
+  addBtnText: { color: AI_UI.primaryText, fontFamily: AI_FONTS.semi, fontSize: 14 },
+  list: { gap: 10, paddingBottom: 110 },
+  empty: { color: AI_UI.muted, textAlign: "center", marginTop: 40, fontFamily: AI_FONTS.regular },
   card: {
-    backgroundColor: THEME.surface,
-    borderRadius: 14,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
   },
   cardHeader: {
     flexDirection: "row",
@@ -127,7 +122,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   keyRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  keyText: { color: THEME.cyan, fontWeight: "700", fontSize: 14 },
-  valText: { color: THEME.text, fontSize: 14, lineHeight: 20 },
-  catText: { color: THEME.textDim, fontSize: 10, marginTop: 6, fontWeight: "700" },
+  keyText: { color: AI_UI.accentBlue, fontFamily: AI_FONTS.semi, fontSize: 14 },
+  valText: { color: AI_UI.textSoft, fontSize: 14, fontFamily: AI_FONTS.regular, lineHeight: 20 },
+  catText: { color: AI_UI.muted, fontSize: 10, marginTop: 6, fontFamily: AI_FONTS.semi },
 });

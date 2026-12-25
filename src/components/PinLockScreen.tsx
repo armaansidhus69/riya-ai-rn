@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Lock, Delete } from "lucide-react-native";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 import { soundFX } from "../utils/audio";
 
 interface Props {
@@ -43,7 +43,7 @@ export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
   return (
     <View style={styles.container}>
       <View style={styles.badge}>
-        <Lock size={28} color={THEME.cyan} />
+        <Lock size={26} strokeWidth={1.8} color={AI_UI.text} />
       </View>
       <Text style={styles.title}>RIYA AI LOCKED</Text>
       <Text style={styles.sub}>Enter 4-digit PIN to unlock</Text>
@@ -72,7 +72,7 @@ export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
             onPress={() => handlePress(k)}
           >
             {k === "del" ? (
-              <Delete size={22} color={THEME.text} />
+              <Delete size={22} strokeWidth={1.8} color={AI_UI.text} />
             ) : (
               <Text style={styles.keyText}>{k}</Text>
             )}
@@ -86,7 +86,7 @@ export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.bg,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -95,22 +95,23 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 20,
-    backgroundColor: THEME.cyanSoft,
+    backgroundColor: AI_UI.panel,
     borderWidth: 1,
-    borderColor: "rgba(6, 182, 212, 0.35)",
+    borderColor: AI_UI.border,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
   },
   title: {
-    color: THEME.text,
+    color: AI_UI.text,
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: AI_FONTS.bold,
     letterSpacing: 1.5,
   },
   sub: {
-    color: THEME.textMuted,
+    color: AI_UI.muted,
     fontSize: 13,
+    fontFamily: AI_FONTS.regular,
     marginTop: 4,
     marginBottom: 24,
   },
@@ -120,23 +121,24 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   dot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: THEME.border,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: AI_UI.border,
   },
   dotFilled: {
-    backgroundColor: THEME.cyan,
-    borderColor: THEME.cyan,
+    backgroundColor: AI_UI.primaryBg,
+    borderColor: AI_UI.primaryBg,
   },
   dotError: {
-    backgroundColor: THEME.rose,
-    borderColor: THEME.rose,
+    backgroundColor: AI_UI.danger,
+    borderColor: AI_UI.danger,
   },
   errText: {
-    color: THEME.rose,
+    color: AI_UI.danger,
     fontSize: 12,
+    fontFamily: AI_FONTS.regular,
     marginBottom: 10,
   },
   grid: {
@@ -150,10 +152,10 @@ const styles = StyleSheet.create({
   keyBtn: {
     width: 74,
     height: 62,
-    borderRadius: 16,
-    backgroundColor: THEME.surface,
+    borderRadius: 18,
+    backgroundColor: AI_UI.cardBg,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -162,8 +164,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   keyText: {
-    color: THEME.text,
+    color: AI_UI.text,
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: AI_FONTS.semi,
   },
 });

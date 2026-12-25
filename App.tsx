@@ -3,6 +3,13 @@ import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from "@expo-google-fonts/inter";
 
 import type {
   Conversation,
@@ -91,6 +98,12 @@ const STORAGE_KEYS = {
 };
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [guestMode, setGuestMode] = useState(false);
@@ -409,7 +422,7 @@ export default function App() {
     }
   }, [handsFreeActive, persistMessages]);
 
-  if (!authReady) {
+  if (!authReady || !fontsLoaded) {
     return (
       <SafeAreaProvider>
         <View style={styles.loader}>

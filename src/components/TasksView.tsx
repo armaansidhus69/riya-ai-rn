@@ -1,15 +1,8 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  StyleSheet,
-} from "react-native";
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from "react-native";
 import { Plus, Trash2, CheckCircle2, Circle } from "lucide-react-native";
 import type { Task } from "../types";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 
 interface Props {
   tasks: Task[];
@@ -40,25 +33,28 @@ export const TasksView: React.FC<Props> = ({
         <TextInput
           style={styles.input}
           placeholder="Add a new task..."
-          placeholderTextColor={THEME.textDim}
+          placeholderTextColor={AI_UI.muted}
           value={title}
           onChangeText={setTitle}
           onSubmitEditing={handleAdd}
         />
         <View style={styles.priorityRow}>
-          {(["low", "medium", "high"] as const).map((p) => (
-            <TouchableOpacity
-              key={p}
-              style={[styles.prioPill, priority === p && styles.prioPillActive]}
-              onPress={() => setPriority(p)}
-            >
-              <Text style={[styles.prioText, priority === p && styles.prioTextActive]}>
-                {p.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {(["low", "medium", "high"] as const).map((p) => {
+            const active = priority === p;
+            return (
+              <TouchableOpacity
+                key={p}
+                style={[styles.prioPill, active && styles.prioPillActive]}
+                onPress={() => setPriority(p)}
+              >
+                <Text style={[styles.prioText, active && styles.prioTextActive]}>
+                  {p.toUpperCase()}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
           <TouchableOpacity style={styles.addBtn} onPress={handleAdd}>
-            <Plus size={18} color="#030712" />
+            <Plus size={16} strokeWidth={1.8} color={AI_UI.primaryText} />
             <Text style={styles.addBtnText}>Add</Text>
           </TouchableOpacity>
         </View>
@@ -73,9 +69,9 @@ export const TasksView: React.FC<Props> = ({
           <View style={styles.taskRow}>
             <TouchableOpacity style={styles.taskMain} onPress={() => onToggleTask(item.id)}>
               {item.completed ? (
-                <CheckCircle2 size={22} color={THEME.emerald} />
+                <CheckCircle2 size={21} strokeWidth={1.8} color={AI_UI.accentBlue} />
               ) : (
-                <Circle size={22} color={THEME.cyan} />
+                <Circle size={21} strokeWidth={1.8} color={AI_UI.muted} />
               )}
               <View style={styles.taskInfo}>
                 <Text style={[styles.taskTitle, item.completed && styles.taskCompleted]}>
@@ -88,7 +84,7 @@ export const TasksView: React.FC<Props> = ({
               </View>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => onDeleteTask(item.id)}>
-              <Trash2 size={18} color={THEME.rose} />
+              <Trash2 size={18} strokeWidth={1.8} color={AI_UI.danger} />
             </TouchableOpacity>
           </View>
         )}
@@ -98,64 +94,65 @@ export const TasksView: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg, padding: 14 },
+  container: { flex: 1, backgroundColor: AI_UI.bg, padding: 14 },
   addCard: {
-    backgroundColor: THEME.surface,
-    borderRadius: 14,
-    padding: 12,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
     marginBottom: 14,
     gap: 10,
   },
   input: {
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 10,
-    color: THEME.text,
-    paddingHorizontal: 12,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 14,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 15,
   },
   priorityRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   prioPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: THEME.bg,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
   },
-  prioPillActive: { borderColor: THEME.cyan, backgroundColor: THEME.cyanSoft },
-  prioText: { color: THEME.textMuted, fontSize: 11, fontWeight: "700" },
-  prioTextActive: { color: THEME.cyan },
+  prioPillActive: { borderColor: AI_UI.pillActiveBg, backgroundColor: AI_UI.pillActiveBg },
+  prioText: { color: AI_UI.mutedGlass, fontSize: 11, fontFamily: AI_FONTS.semi },
+  prioTextActive: { color: AI_UI.pillActiveText },
   addBtn: {
     marginLeft: "auto",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: THEME.cyan,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
+    backgroundColor: AI_UI.primaryBg,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  addBtnText: { color: "#030712", fontWeight: "700", fontSize: 13 },
-  list: { gap: 10 },
-  empty: { color: THEME.textDim, textAlign: "center", marginTop: 40 },
+  addBtnText: { color: AI_UI.primaryText, fontFamily: AI_FONTS.semi, fontSize: 13 },
+  list: { gap: 10, paddingBottom: 110 },
+  empty: { color: AI_UI.muted, textAlign: "center", marginTop: 40, fontFamily: AI_FONTS.regular },
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: THEME.surface,
-    borderRadius: 14,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
   },
   taskMain: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   taskInfo: { flex: 1 },
-  taskTitle: { color: THEME.text, fontSize: 15, fontWeight: "600" },
-  taskCompleted: { textDecorationLine: "line-through", color: THEME.textDim },
-  taskMeta: { color: THEME.textMuted, fontSize: 11, marginTop: 2 },
+  taskTitle: { color: AI_UI.textSoft, fontSize: 15, fontFamily: AI_FONTS.medium },
+  taskCompleted: { textDecorationLine: "line-through", color: AI_UI.muted },
+  taskMeta: { color: AI_UI.muted, fontSize: 11, fontFamily: AI_FONTS.regular, marginTop: 2 },
 });

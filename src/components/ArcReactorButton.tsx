@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { AccessibilityInfo, Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Mic, MicOff, Sparkles } from "lucide-react-native";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 
 interface Props {
   active?: boolean;
@@ -14,28 +14,39 @@ interface Props {
 export const ArcReactorButton: React.FC<Props> = ({
   active = false,
   speaking = false,
-  size = 96,
+  size = 92,
   label,
   onPress,
 }) => {
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (!active && !speaking) {
-      pulse.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.14, duration: 750, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (!mounted || reduced || (!active && !speaking)) {
+          pulse.setValue(1);
+          return;
+        }
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(pulse, { toValue: 1.12, duration: 750, useNativeDriver: true }),
+            Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
+          ])
+        ).start();
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+      pulse.stopAnimation();
+    };
   }, [active, speaking, pulse]);
 
-  const ringColor = speaking ? THEME.emerald : active ? THEME.amber : THEME.cyan;
+  const ringColor = speaking
+    ? AI_UI.accentPink
+    : active
+    ? AI_UI.accentBlue
+    : AI_UI.borderStrong;
 
   return (
     <View style={styles.wrap}>
@@ -44,9 +55,9 @@ export const ArcReactorButton: React.FC<Props> = ({
           style={[
             styles.outerRing,
             {
-              width: size + 20,
-              height: size + 20,
-              borderRadius: (size + 20) / 2,
+              width: size + 22,
+              height: size + 22,
+              borderRadius: (size + 22) / 2,
               borderColor: ringColor,
               transform: [{ scale: pulse }],
             },
@@ -59,16 +70,17 @@ export const ArcReactorButton: React.FC<Props> = ({
                 width: size,
                 height: size,
                 borderRadius: size / 2,
-                borderColor: ringColor,
+                borderColor: active || speaking ? ringColor : AI_UI.border,
+                backgroundColor: active ? AI_UI.primaryBg : AI_UI.panelStrong,
               },
             ]}
           >
             {speaking ? (
-              <Sparkles size={size * 0.34} color={ringColor} />
+              <Sparkles size={size * 0.32} strokeWidth={1.8} color={AI_UI.accentPink} />
             ) : active ? (
-              <Mic size={size * 0.34} color={ringColor} />
+              <Mic size={size * 0.32} strokeWidth={1.8} color={AI_UI.primaryText} />
             ) : (
-              <MicOff size={size * 0.32} color={THEME.cyan} />
+              <MicOff size={size * 0.3} strokeWidth={1.8} color={AI_UI.text} />
             )}
           </View>
         </Animated.View>
@@ -84,20 +96,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   outerRing: {
-    borderWidth: 2,
-    backgroundColor: "rgba(6, 182, 212, 0.08)",
+    borderWidth: 1,
+    backgroundColor: AI_UI.cardBg,
     alignItems: "center",
     justifyContent: "center",
   },
   innerCore: {
-    borderWidth: 2,
-    backgroundColor: THEME.surface,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   label: {
-    color: THEME.textMuted,
+    color: AI_UI.mutedGlass,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: AI_FONTS.medium,
   },
 });

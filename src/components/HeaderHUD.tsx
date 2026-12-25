@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Menu, Settings, Sparkles, Volume2, VolumeX } from "lucide-react-native";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 import type { RayiPersonalityMode } from "../types";
 
 interface Props {
@@ -24,12 +24,12 @@ export const HeaderHUD: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.iconBtn} onPress={onOpenHistory}>
-        <Menu size={20} color={THEME.text} />
+        <Menu size={19} strokeWidth={1.8} color={AI_UI.text} />
       </TouchableOpacity>
 
       <View style={styles.center}>
         <View style={styles.titleRow}>
-          <Sparkles size={16} color={THEME.cyan} />
+          <Sparkles size={15} strokeWidth={1.8} color={AI_UI.accentBlue} />
           <Text style={styles.title}>RIYA AI</Text>
           {isSpeaking && <View style={styles.pulseDot} />}
         </View>
@@ -39,13 +39,13 @@ export const HeaderHUD: React.FC<Props> = ({
       <View style={styles.rightRow}>
         <TouchableOpacity style={styles.iconBtn} onPress={onToggleAutoSpeak}>
           {autoSpeak ? (
-            <Volume2 size={20} color={THEME.cyan} />
+            <Volume2 size={19} strokeWidth={1.8} color={AI_UI.text} />
           ) : (
-            <VolumeX size={20} color={THEME.textDim} />
+            <VolumeX size={19} strokeWidth={1.8} color={AI_UI.muted} />
           )}
         </TouchableOpacity>
         <TouchableOpacity style={styles.iconBtn} onPress={onOpenSettings}>
-          <Settings size={20} color={THEME.text} />
+          <Settings size={19} strokeWidth={1.8} color={AI_UI.text} />
         </TouchableOpacity>
       </View>
     </View>
@@ -59,17 +59,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.footerBg,
     borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    borderBottomColor: AI_UI.hairline,
   },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: THEME.surfaceAlt,
+    backgroundColor: AI_UI.panel,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -82,22 +82,22 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    color: THEME.text,
+    color: AI_UI.text,
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: AI_FONTS.bold,
     letterSpacing: 1.2,
   },
   pulseDot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
-    backgroundColor: THEME.emerald,
+    backgroundColor: AI_UI.accentPink,
   },
   badge: {
-    color: THEME.cyan,
+    color: AI_UI.mutedGlass,
     fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.8,
+    fontFamily: AI_FONTS.semi,
+    letterSpacing: 0.9,
     marginTop: 2,
   },
   rightRow: {

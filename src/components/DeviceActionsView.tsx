@@ -7,7 +7,7 @@ import {
   startHandsFree,
   stopHandsFree,
 } from "../utils/handsFreeNative";
-import { THEME } from "../theme";
+import { AI_FONTS, AI_UI } from "../theme";
 
 export const DeviceActionsView: React.FC = () => {
   const [phone, setPhone] = useState("");
@@ -53,8 +53,12 @@ export const DeviceActionsView: React.FC = () => {
           style={[styles.btn, handsFreeOn && styles.btnDanger]}
           onPress={handleToggleHandsFree}
         >
-          <Mic size={18} color="#030712" />
-          <Text style={styles.btnText}>
+          <Mic
+            size={18}
+            strokeWidth={1.8}
+            color={handsFreeOn ? "#FFFFFF" : AI_UI.primaryText}
+          />
+          <Text style={[styles.btnText, handsFreeOn && { color: "#FFFFFF" }]}>
             {handsFreeOn ? "Stop Hands-Free Service" : "Start Hands-Free Service"}
           </Text>
         </TouchableOpacity>
@@ -65,7 +69,7 @@ export const DeviceActionsView: React.FC = () => {
         <TextInput
           style={styles.input}
           placeholder="Phone number (e.g. +91...)"
-          placeholderTextColor={THEME.textDim}
+          placeholderTextColor={AI_UI.muted}
           keyboardType="phone-pad"
           value={phone}
           onChangeText={setPhone}
@@ -73,21 +77,21 @@ export const DeviceActionsView: React.FC = () => {
         <TextInput
           style={styles.input}
           placeholder="SMS message (optional)"
-          placeholderTextColor={THEME.textDim}
+          placeholderTextColor={AI_UI.muted}
           value={smsText}
           onChangeText={setSmsText}
         />
         <View style={styles.row}>
           <TouchableOpacity style={styles.actionBtn} onPress={handleCall}>
-            <PhoneCall size={18} color={THEME.cyan} />
+            <PhoneCall size={17} strokeWidth={1.8} color={AI_UI.text} />
             <Text style={styles.actionText}>Call</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionBtn} onPress={handleSms}>
-            <MessageSquare size={18} color={THEME.cyan} />
+            <MessageSquare size={17} strokeWidth={1.8} color={AI_UI.text} />
             <Text style={styles.actionText}>SMS</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionBtn} onPress={handleVibrate}>
-            <Vibrate size={18} color={THEME.cyan} />
+            <Vibrate size={17} strokeWidth={1.8} color={AI_UI.text} />
             <Text style={styles.actionText}>Vibrate</Text>
           </TouchableOpacity>
         </View>
@@ -103,25 +107,26 @@ export const DeviceActionsView: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg },
-  content: { padding: 14, gap: 14 },
+  container: { flex: 1, backgroundColor: AI_UI.bg },
+  content: { padding: 14, gap: 14, paddingBottom: 110 },
   card: {
-    backgroundColor: THEME.surface,
-    borderRadius: 14,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
     gap: 10,
   },
-  cardTitle: { color: THEME.text, fontSize: 15, fontWeight: "700" },
-  cardSub: { color: THEME.textMuted, fontSize: 12 },
+  cardTitle: { color: AI_UI.text, fontSize: 15, fontFamily: AI_FONTS.semi },
+  cardSub: { color: AI_UI.muted, fontSize: 12, fontFamily: AI_FONTS.regular },
   input: {
-    backgroundColor: THEME.bg,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: THEME.border,
-    borderRadius: 10,
-    color: THEME.text,
-    paddingHorizontal: 12,
+    borderColor: AI_UI.cardBorder,
+    borderRadius: 14,
+    color: AI_UI.text,
+    fontFamily: AI_FONTS.regular,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
   },
@@ -132,30 +137,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: THEME.cyanSoft,
+    backgroundColor: AI_UI.pillBg,
     borderWidth: 1,
-    borderColor: "rgba(6, 182, 212, 0.35)",
-    borderRadius: 10,
+    borderColor: AI_UI.border,
+    borderRadius: 999,
     paddingVertical: 10,
   },
-  actionText: { color: THEME.cyan, fontWeight: "700", fontSize: 13 },
+  actionText: { color: AI_UI.text, fontFamily: AI_FONTS.semi, fontSize: 13 },
   btn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: THEME.cyan,
-    borderRadius: 10,
-    paddingVertical: 11,
+    backgroundColor: AI_UI.primaryBg,
+    borderRadius: 999,
+    paddingVertical: 12,
   },
-  btnDanger: { backgroundColor: THEME.rose },
-  btnText: { color: "#030712", fontWeight: "700", fontSize: 14 },
+  btnDanger: { backgroundColor: AI_UI.danger },
+  btnText: { color: AI_UI.primaryText, fontFamily: AI_FONTS.semi, fontSize: 14 },
   statusBox: {
-    backgroundColor: THEME.surface,
-    borderRadius: 10,
+    backgroundColor: AI_UI.cardBg,
+    borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: AI_UI.cardBorder,
   },
-  statusText: { color: THEME.emerald, fontSize: 13 },
+  statusText: { color: AI_UI.accentBlue, fontSize: 13, fontFamily: AI_FONTS.mono },
 });
