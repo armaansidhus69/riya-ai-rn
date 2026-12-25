@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Menu, Settings, Sparkles, Volume2, VolumeX } from "lucide-react-native";
+import { Menu, PhoneCall, Settings, Sparkles, Volume2, VolumeX } from "lucide-react-native";
 import { AI_FONTS, AI_UI } from "../theme";
 import type { RayiPersonalityMode } from "../types";
 
@@ -9,6 +9,7 @@ interface Props {
   autoSpeak: boolean;
   isSpeaking: boolean;
   onToggleAutoSpeak: () => void;
+  onOpenCall: () => void;
   onOpenHistory: () => void;
   onOpenSettings: () => void;
 }
@@ -18,6 +19,7 @@ export const HeaderHUD: React.FC<Props> = ({
   autoSpeak,
   isSpeaking,
   onToggleAutoSpeak,
+  onOpenCall,
   onOpenHistory,
   onOpenSettings,
 }) => {
@@ -42,6 +44,14 @@ export const HeaderHUD: React.FC<Props> = ({
       </View>
 
       <View style={styles.rightRow}>
+        <TouchableOpacity
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Start live voice call"
+          onPress={onOpenCall}
+        >
+          <PhoneCall size={18} strokeWidth={1.8} color={AI_UI.accentBlue} />
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.iconBtn}
           accessibilityRole="button"

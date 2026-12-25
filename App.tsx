@@ -53,6 +53,7 @@ import { TranslatorView } from "./src/components/TranslatorView";
 import { DeviceActionsView } from "./src/components/DeviceActionsView";
 import { SettingsModal } from "./src/components/SettingsModal";
 import { ChatHistorySidebar } from "./src/components/ChatHistorySidebar";
+import { ActiveCallModal } from "./src/components/ActiveCallModal";
 
 const DEFAULT_SETTINGS: DeviceSettings = {
   platform: "android",
@@ -132,6 +133,7 @@ export default function App() {
   const [isPinUnlocked, setIsPinUnlocked] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showCall, setShowCall] = useState(false);
 
   // Boot auth & diagnostics
   useEffect(() => {
@@ -524,6 +526,10 @@ export default function App() {
           autoSpeak={settings.autoSpeak}
           isSpeaking={isSpeaking}
           onToggleAutoSpeak={() => updateSettings({ autoSpeak: !settings.autoSpeak })}
+          onOpenCall={() => {
+            logger.info("call.started");
+            setShowCall(true);
+          }}
           onOpenHistory={() => setShowHistory(true)}
           onOpenSettings={() => setShowSettings(true)}
         />
@@ -669,6 +675,17 @@ export default function App() {
               persistMessages([]);
             }
           }}
+        />
+        <ActiveCallModal
+          visible={showCall}
+          isThinking={isLoading}
+          isSpeaking={isSpeaking}
+          handsFreeActive={handsFreeActive}
+          language={settings.language}
+          lastReply={[...messages].reverse().find((m) => m.role === "assistant")?.text}
+          onClose={() => setShowCall(false)}
+          onSendVoiceMessage={handleSendMessage}
+          onStopSpeaking={handleStopSpeaking}
         />
       </SafeAreaView>
     </SafeAreaProvider>
