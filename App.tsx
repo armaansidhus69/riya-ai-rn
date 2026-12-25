@@ -29,6 +29,13 @@ import {
 } from "./src/utils/auth";
 import { logAuthDiagnostics } from "./src/utils/authDiagnostics";
 import { createRequestId, logger } from "./src/utils/logger";
+import {
+  deleteMemoryFromCloud,
+  deleteTaskFromCloud,
+  pushMemoryToCloud,
+  pushTaskToCloud,
+  syncFromCloud,
+} from "./src/utils/cloudSync";
 import { SpeechController, soundFX } from "./src/utils/audio";
 import { DeviceController } from "./src/utils/deviceControls";
 import { retrieveMemories } from "./src/utils/memory";
@@ -171,6 +178,16 @@ export default function App() {
       }
     })();
   }, []);
+
+  // Cloud sync when authenticated user signs in
+  useEffect(() => {
+    if (!authUser) return;
+    syncFromCloud(tasksRef.current, memoriesRef.current, conversations).then((res) => {
+      if (res.tasks) persistTasks(res.tasks);
+      if (res.memories) persistMemories(res.memories);
+      if (res.conversations) persistConversations(res.conversations);
+    });
+  }, [authUser?.id]);
 
   const persistTasks = useCallback((next: Task[]) => {
     tasksRef.current = next;
@@ -553,30 +570,33 @@ export default function App() {
               tasks={tasks}
               onAddTask={(title, priority) => {
                 logger.info("task.created", { priority });
-                persistTasks([
-                  {
-                    id: `${Date.now()}`,
-                    title,
-                    priority,
-                    recurring: "none",
-                    completed: false,
-                    createdAt: new Date().toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }),
-                  },
-                  ...tasks,
-                ]);
+                const newTask: Task = {
+                  id: `${Date.now()}`,
+                  title,
+                  priority,
+                  recurring: "none",
+                  completed: false,
+                  createdAt: new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                };
+                persistTasks([newTask, ...tasks]);
+                pushTaskToCloud(newTask);
               }}
               onToggleTask={(id) => {
                 logger.info("task.toggled", { id });
-                persistTasks(
-                  tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+                const updated = tasks.map((t) =>
+                  t.id === id ? { ...t, completed: !t.completed } : t
                 );
+                persistTasks(updated);
+                const target = updated.find((t) => t.id === id);
+                if (target) pushTaskToCloud(target);
               }}
               onDeleteTask={(id) => {
                 logger.info("task.deleted", { id });
                 persistTasks(tasks.filter((t) => t.id !== id));
+                deleteTaskFromCloud(id);
               }}
             />
           )}
@@ -586,14 +606,21 @@ export default function App() {
               onAddMemory={(key, value, category) => {
                 logger.info("memory.created", { category });
                 const now = new Date().toISOString();
-                persistMemories([
-                  { id: `${Date.now()}`, key, value, category, createdAt: now, updatedAt: now },
-                  ...memories,
-                ]);
+                const fact: MemoryFact = {
+                  id: `${Date.now()}`,
+                  key,
+                  value,
+                  category,
+                  createdAt: now,
+                  updatedAt: now,
+                };
+                persistMemories([fact, ...memories]);
+                pushMemoryToCloud(fact);
               }}
               onDeleteMemory={(id) => {
                 logger.info("memory.deleted", { id });
                 persistMemories(memories.filter((m) => m.id !== id));
+                deleteMemoryFromCloud(id);
               }}
             />
           )}
