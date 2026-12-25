@@ -4,6 +4,7 @@ import {
   classifySignUp,
   type SignUpOutcome,
 } from "./authState";
+import { createRequestId, logger } from "./logger";
 
 export { isAuthConfigured };
 export type { SignUpOutcome };
@@ -22,7 +23,8 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     const { data, error } = await supabase.auth.getSession();
     if (error || !data?.session?.user) return null;
     return toAuthUser(data.session.user);
-  } catch {
+  } catch (err) {
+    logger.warn("auth.get_current_user_failed", undefined, { err });
     return null;
   }
 }
@@ -34,7 +36,8 @@ export async function getAccessToken(): Promise<string | null> {
     const { data, error } = await supabase.auth.getSession();
     if (error) return null;
     return data?.session?.access_token || null;
-  } catch {
+  } catch (err) {
+    logger.warn("auth.get_access_token_failed", undefined, { err });
     return null;
   }
 }
@@ -73,9 +76,15 @@ export async function signUpWithEmail(
       email: trimmed,
       password,
     });
-    if (error) return { ok: false, error: authErrorMessage(error) };
-    return { ok: true, data: classifySignUp(data, trimmed) };
+    if (error) {
+      logger.warn("auth.signup_failed", { code: error.code });
+      return { ok: false, error: authErrorMessage(error) };
+    }
+    const outcome = classifySignUp(data, trimmed);
+    logger.info("auth.signup_outcome", { kind: outcome.kind });
+    return { ok: true, data: outcome };
   } catch (err: any) {
+    logger.error("auth.signup_exception", err);
     return { ok: false, error: authErrorMessage(err) };
   }
 }
@@ -92,12 +101,18 @@ export async function signInWithEmail(
       email: email.trim(),
       password,
     });
-    if (error) return { ok: false, error: authErrorMessage(error) };
+    if (error) {
+      logger.warn("auth.signin_failed", { code: error.code });
+      return { ok: false, error: authErrorMessage(error) };
+    }
     if (!data?.session || !data?.user) {
+      logger.warn("auth.signin_no_session");
       return { ok: false, error: "Login didn't return a session. Try again." };
     }
+    logger.info("auth.signin_success", { userId: data.user.id });
     return { ok: true, data: toAuthUser(data.user) };
   } catch (err: any) {
+    logger.error("auth.signin_exception", err);
     return { ok: false, error: authErrorMessage(err) };
   }
 }
@@ -123,8 +138,9 @@ export async function signOut(): Promise<void> {
   if (!supabase) return;
   try {
     await supabase.auth.signOut({ scope: "local" });
-  } catch {
-    // ignore
+    logger.info("auth.signout");
+  } catch (err) {
+    logger.warn("auth.signout_failed", undefined, { err });
   }
 }
 
@@ -137,15 +153,37 @@ export class NotAuthenticatedError extends Error {
 
 const DEFAULT_TIMEOUT_MS = 45000;
 
-async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  requestId = createRequestId()
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const startedAt = Date.now();
+  const method = (options.method || "GET").toUpperCase();
+  const endpoint = url.replace(/^https?:\/\/[^/]+/, "");
+
+  const headers = new Headers(options.headers || {});
+  headers.set("X-Request-Id", requestId);
+
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    const res = await fetch(url, { ...options, headers, signal: controller.signal });
+    const durationMs = Date.now() - startedAt;
+    if (res.ok) {
+      logger.info("api.request_ok", { method, endpoint, status: res.status }, { requestId, durationMs });
+    } else {
+      logger.warn("api.request_http_error", { method, endpoint, status: res.status }, { requestId, durationMs });
+    }
+    return res;
   } catch (err: any) {
+    const durationMs = Date.now() - startedAt;
     if (err?.name === "AbortError") {
+      logger.error("api.request_timeout", err, { method, endpoint, timeoutMs }, { requestId, durationMs });
       throw new Error("Request timed out (server may be waking up). Please try again.");
     }
+    logger.error("api.request_network_error", err, { method, endpoint }, { requestId, durationMs });
     throw err;
   } finally {
     clearTimeout(timer);
@@ -155,7 +193,8 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
 export async function authedFetch(
   url: string,
   options: RequestInit = {},
-  raw: boolean = false
+  raw: boolean = false,
+  requestId: string = createRequestId()
 ): Promise<any> {
   const token = await getAccessToken();
   if (!token) throw new NotAuthenticatedError();
@@ -163,7 +202,7 @@ export async function authedFetch(
   const headers = new Headers(options.headers || {});
   headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetchWithTimeout(url, { ...options, headers });
+  const response = await fetchWithTimeout(url, { ...options, headers }, DEFAULT_TIMEOUT_MS, requestId);
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "No error body");
     throw new Error(`Server Error (${response.status}): ${errorBody || response.statusText}`);
@@ -172,13 +211,17 @@ export async function authedFetch(
   return response.json();
 }
 
-export async function maybeAuthedFetch(url: string, options: RequestInit = {}): Promise<any> {
+export async function maybeAuthedFetch(
+  url: string,
+  options: RequestInit = {},
+  requestId: string = createRequestId()
+): Promise<any> {
   const token = await getAccessToken();
 
   const headers = new Headers(options.headers || {});
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetchWithTimeout(url, { ...options, headers });
+  const response = await fetchWithTimeout(url, { ...options, headers }, DEFAULT_TIMEOUT_MS, requestId);
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "No error body");
     throw new Error(`Server Error (${response.status}): ${errorBody || response.statusText}`);

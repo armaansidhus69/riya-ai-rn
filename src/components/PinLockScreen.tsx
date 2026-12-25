@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Lock, Delete } from "lucide-react-native";
 import { AI_FONTS, AI_UI } from "../theme";
 import { soundFX } from "../utils/audio";
+import { logger } from "../utils/logger";
 
 interface Props {
   expectedPin: string;
@@ -29,10 +30,12 @@ export const PinLockScreen: React.FC<Props> = ({ expectedPin, onUnlock }) => {
 
     if (next.length === 4) {
       if (next === expectedPin) {
+        logger.info("security.pin_unlock_success");
         soundFX.playSuccess(true);
         setPin("");
         onUnlock();
       } else {
+        logger.warn("security.pin_unlock_failed");
         soundFX.playError(true);
         setError(true);
         setTimeout(() => setPin(""), 450);

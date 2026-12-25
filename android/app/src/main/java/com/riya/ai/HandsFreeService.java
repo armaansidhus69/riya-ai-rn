@@ -354,7 +354,9 @@ public class HandsFreeService extends Service {
 
         // False-trigger protection: reject ordinary conversation mentions
         if (isOrdinaryMention(normalized)) {
-            Log.d(TAG, "Ignored ordinary mention of Riya: " + transcript);
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Ignored ordinary mention of Riya (length=" + transcript.length() + ")");
+            }
             return;
         }
 
@@ -397,7 +399,9 @@ public class HandsFreeService extends Service {
     }
 
     private void wakeTriggered(String command) {
-        Log.d(TAG, "Wake word detected! Command: " + command);
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Wake word detected (commandLength=" + (command != null ? command.length() : 0) + ")");
+        }
 
         // Immediately release mic from native recognizer so web/command capture has exclusive access
         recognizerListening = false;

@@ -1,5 +1,6 @@
 import { hasSupabaseAnonKey, hasSupabaseUrl, isAuthConfigured } from "./supabaseClient";
 import { getCurrentUser } from "./auth";
+import { logger } from "./logger";
 
 export interface AuthDiagnostics {
   supabaseUrlPresent: boolean;
@@ -26,12 +27,6 @@ export async function collectAuthDiagnostics(): Promise<AuthDiagnostics> {
 
 export async function logAuthDiagnostics(): Promise<AuthDiagnostics> {
   const d = await collectAuthDiagnostics();
-  console.log(
-    "[Rayi auth] " +
-      `urlPresent=${d.supabaseUrlPresent} ` +
-      `anonKeyPresent=${d.supabaseAnonKeyPresent} ` +
-      `authConfigured=${d.authConfigured} ` +
-      `sessionPresent=${d.sessionPresent}`
-  );
+  logger.info("auth.diagnostics", { ...d });
   return d;
 }

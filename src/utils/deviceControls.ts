@@ -1,4 +1,5 @@
 import { Linking, Platform, Vibration } from "react-native";
+import { logger } from "./logger";
 
 export interface DeviceActionResult {
   success: boolean;
@@ -14,8 +15,10 @@ export const DeviceController = {
   vibratePhone: async (durationMs: number = 300): Promise<DeviceActionResult> => {
     try {
       Vibration.vibrate(durationMs);
+      logger.info("device.vibrate", { durationMs });
       return { success: true, message: `Vibrated for ${durationMs}ms.` };
     } catch (err: any) {
+      logger.error("device.vibrate_failed", err);
       return { success: false, message: err?.message || "Vibration failed." };
     }
   },
@@ -25,8 +28,10 @@ export const DeviceController = {
     if (!clean) return { success: false, message: "No valid phone number provided." };
     try {
       await Linking.openURL(`tel:${clean}`);
+      logger.info("device.make_call");
       return { success: true, message: `Opening dialer for ${clean}.` };
     } catch (err: any) {
+      logger.error("device.make_call_failed", err);
       return { success: false, message: err?.message || "Failed to open dialer." };
     }
   },

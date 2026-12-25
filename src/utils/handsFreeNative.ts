@@ -1,4 +1,5 @@
 import { NativeEventEmitter, NativeModules, PermissionsAndroid, Platform } from "react-native";
+import { logger } from "./logger";
 
 const { HandsFree } = NativeModules;
 
@@ -42,10 +43,14 @@ export async function startHandsFree(): Promise<{ started: boolean; message: str
   try {
     const ok = await ensureAudioPermission();
     if (!ok) {
+      logger.warn("permission.audio_denied", { feature: "handsfree" });
       return { started: false, message: "Microphone permission denied." };
     }
-    return await HandsFree.start();
+    const res = await HandsFree.start();
+    logger.info("handsfree.start", { started: Boolean(res?.started) });
+    return res;
   } catch (err: any) {
+    logger.error("handsfree.start_failed", err);
     return { started: false, message: err?.message || "Failed to start" };
   }
 }

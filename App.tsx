@@ -28,6 +28,7 @@ import {
   type AuthUser,
 } from "./src/utils/auth";
 import { logAuthDiagnostics } from "./src/utils/authDiagnostics";
+import { createRequestId, logger } from "./src/utils/logger";
 import { SpeechController, soundFX } from "./src/utils/audio";
 import { DeviceController } from "./src/utils/deviceControls";
 import { retrieveMemories } from "./src/utils/memory";
@@ -97,6 +98,15 @@ const STORAGE_KEYS = {
   CONVERSATIONS: "jarvis_conversations",
 };
 
+// Global unhandled JS exception handler
+const defaultErrorHandler = (globalThis as any).ErrorUtils?.getGlobalHandler?.();
+(globalThis as any).ErrorUtils?.setGlobalHandler?.((error: unknown, isFatal?: boolean) => {
+  logger.fatal("js.unhandled_exception", error, { isFatal: Boolean(isFatal) });
+  if (typeof defaultErrorHandler === "function") {
+    defaultErrorHandler(error, isFatal);
+  }
+});
+
 export default function App() {
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
@@ -125,7 +135,8 @@ export default function App() {
 
   // Boot auth & diagnostics
   useEffect(() => {
-    logAuthDiagnostics().catch(() => {});
+    logger.info("app.boot");
+    logAuthDiagnostics().catch((err) => logger.warn("auth.diagnostics_failed", undefined, { err }));
     if (!isAuthConfigured) {
       setAuthReady(true);
       return;
@@ -153,8 +164,8 @@ export default function App() {
         if (s) setSettings((prev) => ({ ...prev, ...JSON.parse(s) }));
         if (msgs) setMessages(JSON.parse(msgs));
         if (convs) setConversations(JSON.parse(convs));
-      } catch {
-        // ignore parse errors
+      } catch (err) {
+        logger.error("storage.boot_load_failed", err);
       }
     })();
   }, []);
@@ -162,23 +173,29 @@ export default function App() {
   const persistTasks = useCallback((next: Task[]) => {
     tasksRef.current = next;
     setTasks(next);
-    AsyncStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(next)).catch((err) =>
+      logger.warn("storage.save_failed", { key: STORAGE_KEYS.TASKS }, { err })
+    );
   }, []);
 
   const persistMemories = useCallback((next: MemoryFact[]) => {
     memoriesRef.current = next;
     setMemories(next);
-    AsyncStorage.setItem(STORAGE_KEYS.MEMORIES, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEYS.MEMORIES, JSON.stringify(next)).catch((err) =>
+      logger.warn("storage.save_failed", { key: STORAGE_KEYS.MEMORIES }, { err })
+    );
   }, []);
 
   const persistMessages = useCallback(
     (next: Message[]) => {
       messagesRef.current = next;
       setMessages(next);
-      AsyncStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(next)).catch((err) =>
+        logger.warn("storage.save_failed", { key: STORAGE_KEYS.MESSAGES }, { err })
+      );
       if (activeConversationId) {
         AsyncStorage.setItem(`jarvis_conv_${activeConversationId}`, JSON.stringify(next)).catch(
-          () => {}
+          (err) => logger.warn("storage.save_failed", { key: "conversation" }, { err })
         );
       }
     },
@@ -187,7 +204,9 @@ export default function App() {
 
   const persistConversations = useCallback((next: Conversation[]) => {
     setConversations(next);
-    AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(next)).catch((err) =>
+      logger.warn("storage.save_failed", { key: STORAGE_KEYS.CONVERSATIONS }, { err })
+    );
   }, []);
 
   const messagesRef = useRef<Message[]>(messages);
@@ -252,6 +271,8 @@ export default function App() {
 
   const handleSendMessage = useCallback(
     async (text: string) => {
+      const requestId = createRequestId();
+      const startedAt = Date.now();
       const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const userMsg: Message = {
         id: `${Date.now()}-u`,
@@ -276,20 +297,30 @@ export default function App() {
         });
         const selectedMemories = retrieval.selected.map((s) => s.memory);
 
-        const data = await maybeAuthedFetch(getApiUrl("/api/chat"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: text,
-            history: updatedMsgs.slice(-12).map((m) => ({ role: m.role, text: m.text })),
-            memories: selectedMemories,
-            tasks: currentTasks,
-            personalityMode: settings.personalityMode,
-            mood: mood.mood,
-            model: settings.model,
-            conversationId: activeConversationId,
-          }),
-        });
+        const data = await maybeAuthedFetch(
+          getApiUrl("/api/chat"),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              history: updatedMsgs.slice(-12).map((m) => ({ role: m.role, text: m.text })),
+              memories: selectedMemories,
+              tasks: currentTasks,
+              personalityMode: settings.personalityMode,
+              mood: mood.mood,
+              model: settings.model,
+              conversationId: activeConversationId,
+            }),
+          },
+          requestId
+        );
+
+        logger.info(
+          "chat.turn_complete",
+          { intent: data?.intent || "CHAT", model: settings.model },
+          { requestId, durationMs: Date.now() - startedAt }
+        );
 
         const replyText = data?.reply || data?.text || "I didn't catch that. Try again.";
         const assistantMsg: Message = {
@@ -353,6 +384,7 @@ export default function App() {
           handleSpeak(data?.spokenText || replyText);
         }
       } catch (err: any) {
+        logger.error("chat.turn_failed", err, { model: settings.model }, { requestId, durationMs: Date.now() - startedAt });
         const errMsg: Message = {
           id: `${Date.now()}-e`,
           role: "assistant",
@@ -391,9 +423,20 @@ export default function App() {
         handleSendMessage(cmd);
       }
     });
-    const unsubStart = addHandsFreeListener("serviceStarted", () => setHandsFreeActive(true));
-    const unsubStop = addHandsFreeListener("serviceStopped", () => setHandsFreeActive(false));
-    const unsubErr = addHandsFreeListener("serviceError", () => setHandsFreeActive(false));
+    const unsubStart = addHandsFreeListener("serviceStarted", () => {
+      logger.info("handsfree.service_started");
+      setHandsFreeActive(true);
+    });
+    const unsubStop = addHandsFreeListener("serviceStopped", () => {
+      logger.info("handsfree.service_stopped");
+      setHandsFreeActive(false);
+    });
+    const unsubErr = addHandsFreeListener("serviceError", (errData) => {
+      logger.error("handsfree.service_error", errData?.message || "Unknown service error", {
+        state: errData?.state,
+      });
+      setHandsFreeActive(false);
+    });
 
     return () => {
       unsubWake();
