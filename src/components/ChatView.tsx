@@ -5,13 +5,14 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
+  Image,
   StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { Send, Volume2, Square, Mic, MicOff, RotateCcw } from "lucide-react-native";
+import { Send, Volume2, Square, Mic, MicOff, RotateCcw, ImagePlus } from "lucide-react-native";
 import type { Message } from "../types";
 import { AI_FONTS, AI_UI } from "../theme";
 import { ArcReactorButton } from "./ArcReactorButton";
@@ -25,6 +26,7 @@ interface Props {
   handsFreeActive: boolean;
   language?: string;
   onToggleHandsFree: () => void;
+  onOpenImageGen: () => void;
   onSendMessage: (text: string) => void;
   onSpeakMessage: (text: string) => void;
   onStopSpeaking: () => void;
@@ -63,6 +65,9 @@ const MessageBubble = memo<BubbleProps>(
           <Text selectable style={styles.msgText}>
             {item.text}
           </Text>
+          {item.imageUrl ? (
+            <Image source={{ uri: item.imageUrl }} style={styles.inlineImage} resizeMode="cover" />
+          ) : null}
           <View style={styles.msgFooter}>
             <Text style={styles.timeText}>{item.timestamp}</Text>
             <View style={styles.footerActions}>
@@ -106,6 +111,7 @@ export const ChatView: React.FC<Props> = ({
   handsFreeActive,
   language = "en-US",
   onToggleHandsFree,
+  onOpenImageGen,
   onSendMessage,
   onSpeakMessage,
   onStopSpeaking,
@@ -239,6 +245,14 @@ export const ChatView: React.FC<Props> = ({
               <MicOff size={18} strokeWidth={1.8} color={AI_UI.text} />
             )}
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.micBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Generate image"
+            onPress={onOpenImageGen}
+          >
+            <ImagePlus size={18} strokeWidth={1.8} color={AI_UI.text} />
+          </TouchableOpacity>
           <TextInput
             style={styles.input}
             placeholder={isListening ? "Listening..." : "Ask Riya anything..."}
@@ -341,6 +355,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: AI_FONTS.regular,
     lineHeight: 21,
+  },
+  inlineImage: {
+    width: 220,
+    height: 165,
+    borderRadius: 14,
+    marginTop: 8,
+    backgroundColor: AI_UI.panel,
   },
   msgFooter: {
     flexDirection: "row",

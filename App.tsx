@@ -61,6 +61,7 @@ import { DeviceActionsView } from "./src/components/DeviceActionsView";
 import { SettingsModal } from "./src/components/SettingsModal";
 import { ChatHistorySidebar } from "./src/components/ChatHistorySidebar";
 import { ActiveCallModal } from "./src/components/ActiveCallModal";
+import { ImageGenModal } from "./src/components/ImageGenModal";
 
 const DEFAULT_SETTINGS: DeviceSettings = {
   platform: "android",
@@ -141,6 +142,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCall, setShowCall] = useState(false);
+  const [showImageGen, setShowImageGen] = useState(false);
 
   // Boot auth & diagnostics
   useEffect(() => {
@@ -354,6 +356,7 @@ export default function App() {
           text: replyText,
           spokenText: data?.spokenText,
           intent: data?.intent || "CHAT",
+          imageUrl: data?.imageUrl,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
@@ -560,6 +563,7 @@ export default function App() {
               handsFreeActive={handsFreeActive}
               language={settings.language}
               onToggleHandsFree={handleToggleHandsFree}
+              onOpenImageGen={() => setShowImageGen(true)}
               onSendMessage={handleSendMessage}
               onSpeakMessage={handleSpeak}
               onStopSpeaking={handleStopSpeaking}
@@ -713,6 +717,24 @@ export default function App() {
           onClose={() => setShowCall(false)}
           onSendVoiceMessage={handleSendMessage}
           onStopSpeaking={handleStopSpeaking}
+        />
+
+        <ImageGenModal
+          visible={showImageGen}
+          defaultSize={settings.defaultImageSize}
+          onClose={() => setShowImageGen(false)}
+          onImageGenerated={(prompt, imageUrl) => {
+            const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            const msg: Message = {
+              id: `${Date.now()}-img`,
+              role: "assistant",
+              text: `Generated image for: "${prompt}"`,
+              intent: "GENERATE_IMAGE",
+              imageUrl,
+              timestamp: nowTime,
+            };
+            persistMessages([...messagesRef.current, msg]);
+          }}
         />
       </SafeAreaView>
     </SafeAreaProvider>
