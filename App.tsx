@@ -19,7 +19,8 @@ import type {
   Task,
 } from "./src/types";
 import { THEME } from "./src/theme";
-import { getApiUrl, loadRuntimeConfig } from "./src/config";
+import { getApiUrl, getCustomGeminiApiKey, loadRuntimeConfig } from "./src/config";
+import { chatWithGeminiDirect } from "./src/utils/geminiDirect";
 import {
   isAuthConfigured,
   maybeAuthedFetch,
@@ -327,24 +328,36 @@ export default function App() {
         });
         const selectedMemories = retrieval.selected.map((s) => s.memory);
 
-        const data = await maybeAuthedFetch(
-          getApiUrl("/api/chat"),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+        const customKey = getCustomGeminiApiKey();
+        const data: any = customKey
+          ? await chatWithGeminiDirect({
+              apiKey: customKey,
+              model: settings.model,
               message: text,
               history: updatedMsgs.slice(-12).map((m) => ({ role: m.role, text: m.text })),
               memories: selectedMemories,
-              tasks: currentTasks,
               personalityMode: settings.personalityMode,
               mood: mood.mood,
-              model: settings.model,
-              conversationId: activeConversationId,
-            }),
-          },
-          requestId
-        );
+              requestId,
+            })
+          : await maybeAuthedFetch(
+              getApiUrl("/api/chat"),
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  message: text,
+                  history: updatedMsgs.slice(-12).map((m) => ({ role: m.role, text: m.text })),
+                  memories: selectedMemories,
+                  tasks: currentTasks,
+                  personalityMode: settings.personalityMode,
+                  mood: mood.mood,
+                  model: settings.model,
+                  conversationId: activeConversationId,
+                }),
+              },
+              requestId
+            );
 
         logger.info(
           "chat.turn_complete",

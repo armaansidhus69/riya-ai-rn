@@ -141,7 +141,7 @@ export interface DeviceSettings {
   pinCode: string;
   isUnlocked: boolean;
   language: string;
-  model: "gemini-3.7-flash" | "gemini-3.6-flash" | "gemini-3.1-pro-preview" | "gemini-3.1-flash-lite";
+  model: string;
   defaultImageSize: "1K" | "2K" | "4K";
   ironManTheme: "mark85" | "stealth" | "hulkbuster";
   soundEffects: boolean;

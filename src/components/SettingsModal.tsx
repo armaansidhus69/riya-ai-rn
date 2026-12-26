@@ -20,6 +20,7 @@ import {
   setCustomBackendUrl,
   setCustomGeminiApiKey,
 } from "../config";
+import { fetchGeminiModels } from "../utils/geminiDirect";
 import { logger } from "../utils/logger";
 
 interface Props {
@@ -32,11 +33,11 @@ interface Props {
 }
 
 const MODES: RayiPersonalityMode[] = ["friendly", "chill", "professional", "savage", "comfort"];
-const MODELS: DeviceSettings["model"][] = [
+const DEFAULT_MODELS: string[] = [
+  "gemini-3.8-flash",
   "gemini-3.7-flash",
-  "gemini-3.6-flash",
   "gemini-3.1-pro-preview",
-  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash",
 ];
 const RATES = [0.85, 1.0, 1.15, 1.3];
 
@@ -54,6 +55,9 @@ export const SettingsModal: React.FC<Props> = ({
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [backendUrlInput, setBackendUrlInput] = useState("");
   const [apiMsg, setApiMsg] = useState<string | null>(null);
+  const [availableModels, setAvailableModels] = useState<string[]>(DEFAULT_MODELS);
+  const [modelSearch, setModelSearch] = useState("");
+  const [fetchingModels, setFetchingModels] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -71,6 +75,25 @@ export const SettingsModal: React.FC<Props> = ({
     setApiMsg("API & Server settings saved.");
     setTimeout(() => setApiMsg(null), 2000);
   };
+
+  const handleFetchModels = async () => {
+    setFetchingModels(true);
+    setApiMsg(null);
+    try {
+      const models = await fetchGeminiModels(apiKeyInput);
+      setAvailableModels(models);
+      await setCustomGeminiApiKey(apiKeyInput);
+      setApiMsg(`Loaded ${models.length} models from your API key.`);
+    } catch (err: any) {
+      setApiMsg(err?.message || "Failed to fetch models.");
+    } finally {
+      setFetchingModels(false);
+    }
+  };
+
+  const filteredModels = availableModels.filter((m) =>
+    m.toLowerCase().includes(modelSearch.trim().toLowerCase())
+  );
 
   const handleSavePin = () => {
     if (!/^\d{4}$/.test(newPin)) {
@@ -119,9 +142,19 @@ export const SettingsModal: React.FC<Props> = ({
                 })}
               </View>
 
-              <Text style={styles.sectionLabel}>AI Model</Text>
+              <Text style={styles.sectionLabel}>AI Model ({filteredModels.length})</Text>
+              {availableModels.length > 6 ? (
+                <TextInput
+                  style={styles.pinInput}
+                  placeholder="Search models (e.g. flash, pro, 3.8)..."
+                  placeholderTextColor={AI_UI.muted}
+                  autoCapitalize="none"
+                  value={modelSearch}
+                  onChangeText={setModelSearch}
+                />
+              ) : null}
               <View style={styles.modeRow}>
-                {MODELS.map((m) => {
+                {filteredModels.slice(0, 24).map((m) => {
                   const active = settings.model === m;
                   return (
                     <TouchableOpacity
@@ -221,6 +254,15 @@ export const SettingsModal: React.FC<Props> = ({
               />
               <TouchableOpacity style={styles.saveConfigBtn} onPress={handleSaveApiConfig}>
                 <Text style={styles.pinSaveText}>Save API & Server</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.fetchBtn, fetchingModels && { opacity: 0.6 }]}
+                disabled={fetchingModels}
+                onPress={handleFetchModels}
+              >
+                <Text style={styles.fetchBtnText}>
+                  {fetchingModels ? "Fetching Models..." : "Fetch Models from API Key"}
+                </Text>
               </TouchableOpacity>
               {apiMsg ? <Text style={styles.pinMsg}>{apiMsg}</Text> : null}
 
@@ -331,5 +373,14 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     alignItems: "center",
   },
+  fetchBtn: {
+    backgroundColor: AI_UI.pillBg,
+    borderWidth: 1,
+    borderColor: AI_UI.border,
+    borderRadius: 999,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  fetchBtnText: { color: AI_UI.textSoft, fontFamily: AI_FONTS.medium, fontSize: 13 },
   pinMsg: { color: AI_UI.accentBlue, fontSize: 12, fontFamily: AI_FONTS.medium },
 });
