@@ -290,7 +290,7 @@ export const ChatView: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AI_UI.bg },
+  container: { flex: 1, backgroundColor: "transparent" },
   listContent: { padding: 14, gap: 10, flexGrow: 1 },
   emptyBox: {
     flex: 1,

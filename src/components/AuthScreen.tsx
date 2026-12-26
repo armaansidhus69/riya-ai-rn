@@ -100,7 +100,7 @@ export const AuthScreen: React.FC<Props> = ({ onAuthenticated, onContinueOffline
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: AI_UI.bg,
+    backgroundColor: "transparent",
     justifyContent: "center",
     padding: 20,
   },

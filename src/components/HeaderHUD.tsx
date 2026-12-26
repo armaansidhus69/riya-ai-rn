@@ -89,9 +89,9 @@ const styles = StyleSheet.create({
     borderBottomColor: AI_UI.hairline,
   },
   iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: AI_UI.panel,
     borderWidth: 1,
     borderColor: AI_UI.border,
@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
   },
   rightRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: 6,
   },
 });

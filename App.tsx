@@ -63,6 +63,7 @@ import { ChatHistorySidebar } from "./src/components/ChatHistorySidebar";
 import { ActiveCallModal } from "./src/components/ActiveCallModal";
 import { ImageGenModal } from "./src/components/ImageGenModal";
 import { WebDocsView } from "./src/components/WebDocsView";
+import { AmbientBackdrop } from "./src/components/AmbientBackdrop";
 
 const DEFAULT_SETTINGS: DeviceSettings = {
   platform: "android",
@@ -516,11 +517,14 @@ export default function App() {
   if (!authUser && !guestMode) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <AuthScreen
-          onAuthenticated={(u) => setAuthUser(u)}
-          onContinueOffline={() => setGuestMode(true)}
-        />
+        <View style={styles.safe}>
+          <AmbientBackdrop />
+          <StatusBar style="light" />
+          <AuthScreen
+            onAuthenticated={(u) => setAuthUser(u)}
+            onContinueOffline={() => setGuestMode(true)}
+          />
+        </View>
       </SafeAreaProvider>
     );
   }
@@ -542,6 +546,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+        <AmbientBackdrop />
         <StatusBar style="light" />
         <HeaderHUD
           personalityMode={settings.personalityMode}

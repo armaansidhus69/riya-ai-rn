@@ -143,7 +143,7 @@ export const DeviceActionsView: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AI_UI.bg },
+  container: { flex: 1, backgroundColor: "transparent" },
   content: { padding: 14, gap: 14, paddingBottom: 110 },
   card: {
     backgroundColor: AI_UI.cardBg,

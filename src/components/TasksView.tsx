@@ -95,7 +95,7 @@ export const TasksView: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AI_UI.bg, padding: 14 },
+  container: { flex: 1, backgroundColor: "transparent", padding: 14 },
   addCard: {
     backgroundColor: AI_UI.cardBg,
     borderRadius: 18,
